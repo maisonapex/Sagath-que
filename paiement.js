@@ -13,11 +13,11 @@ const STYLE={theme:'stripe',labels:'above',variables:{colorPrimary:'#c3123f',col
 const minutes=f=>{const r=Math.max(0,Math.round((f-Date.now())/1000));return`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`};
 let tour=0,horloge=0;
 
-function commande(o){const l=o.articles.map(a=>({...a,s:S.NO[a.i]})),k=l.filter(a=>a.kit).length,large=matchMedia('(min-width:900px)').matches;
+function commande(o){const l=o.articles.map(a=>({...a,s:S.NO[a.i]})),k=l.filter(a=>a.kit).length,rem=S.remise(l.map(a=>a.s)),large=matchMedia('(min-width:900px)').matches;
  return`<section class="ckg"><div class="ckb"><div class="ckh"><button id="pann" type="button" aria-label="Annuler et revenir au panier">${RETOUR}<img src="logo-sagath7que.webp" alt="Sagath7que" width="1000" height="201"></button>${o.secret&&!/^pk_test/.test(o.cle)?'':`<span class="essai">${o.secret?'Mode test':'Aperçu'}</span>`}</div>
  <h1>Payer Sagath7que<strong id="ptot">${eur(o.montant)}</strong></h1><p class="ckt">${l.length>1?'Histoires réservées':'Histoire réservée'} pour toi pendant encore <b id="pdec">${minutes(o.fin)}</b></p>
  <details class="ckl" ${large?'open':''}><summary><span>Voir le détail (${pl(l.length,'histoire')})</span></summary><div class="rl">${l.map(({s})=>`<div>${S.cv(s,{t:0}).replace('<span class="du">50 min</span>','')}<p><b>${ty(s.t)}</b><small>${S.taille(s)}, exemplaire unique</small></p><span>${eur(S.prix(s))}</span></div>`).join('')}</div>
- ${k?`<p class="ckn"><span>${pl(k,'kit')} de publication</span><span>${o.offert?'Offert'+(k>1?'s':''):eur(k*S.KIT)}</span></p>`:''}<p class="ckn"><b>Total à payer</b><b>${eur(o.montant)}</b></p></details></div>
+ ${k?`<p class="ckn"><span>${pl(k,'kit')} de publication</span><span>${o.offert?'Offert'+(k>1?'s':''):eur(k*S.kit())}</span></p>`:''}${rem?`<p class="ckn"><span>Remise de ${S.REMISE} %, dès ${S.LOT} histoires</span><span>−${eur(rem)}</span></p>`:''}<p class="ckn"><b>Total à payer</b><b>${eur(o.montant)}</b></p></details></div>
  <p class="ckp"><span>Propulsé par <img src="img/pay/stripe-blanc.svg" alt="Stripe" width="51" height="20"></span><a href="#cgv">Conditions</a><a href="#confidentialite">Confidentialité</a></p></section>`}
 
 const PIED=m=>`<p class="err" id="perr" role="alert"></p><button class="payer-ok" id="pok" type="submit" ${m.demo?'':'disabled'}><span>Payer ${eur(m.montant)}</span>${CADENAS}</button><p class="sur">Paiement sécurisé et chiffré par Stripe. Ton numéro de carte va directement chez eux, nous ne le voyons jamais.</p>${logos([...CARTES,...m.paypal?['paypal']:[],'applepay','googlepay'])}`;
