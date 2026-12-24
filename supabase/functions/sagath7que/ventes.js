@@ -10,7 +10,7 @@ const refuse = (code, erreur, plus = {}) => { throw new Refus(code, { erreur, ..
 const entier = (x) => Number.isInteger(x) && x > 0;
 const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 
-export function ventes({ db, stripe, catalogue, sites, urlApi, maintenant = () => Date.now() }) {
+export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
   const mode = stripe?.mode ?? null;
 
   async function etat() {
@@ -72,7 +72,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, maintenant = () =
         ],
       });
       await db.session(c.id, p.id);
-      stripe.prepare?.(`${urlApi}/stripe`, new URL(site).hostname, db).catch((e) => console.error("réglage", e.message));
+      enFond(stripe.prepare?.(`${urlApi}/stripe`, new URL(site).hostname, db).catch((e) => console.error("réglage", e.message)));
       return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: fin * 1000, montant };
     } catch (e) {
       await db.liberer(c.id);

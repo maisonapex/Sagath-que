@@ -9,17 +9,29 @@ const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const cleBase = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
 const cleStripe = Deno.env.get("SAGATH7QUE_STRIPE_KEY")?.trim(), clePublique = Deno.env.get("SAGATH7QUE_STRIPE_PUBLIC")?.trim();
 
-// Le catalogue public du site fait foi pour les titres et les prix. Il est relu toutes les 5 minutes.
-let memo: { t: number; m: Map<number, unknown> } | null = null;
+const db = creeBase(URL_BASE, cleBase);
+
+// Le catalogue fait foi pour les titres et les prix. Il vient du site, sinon du dépôt, sinon de la dernière copie gardée en base.
+type Histoire = { i: number; t: string; f: string; e: number; v?: number };
+const SOURCES = [`${SITE}/histoires.json`, "https://raw.githubusercontent.com/maisonapex/Sagath-que/main/site/histoires.json"];
+let memo: { t: number; m: Map<number, Histoire> } | null = null;
 async function catalogue() {
-  if (!memo || Date.now() - memo.t > 3e5) {
-    const r = await fetch(`${SITE}/histoires.json`);
-    if (!r.ok) throw new Error(`catalogue ${r.status}`);
-    memo = { t: Date.now(), m: new Map((await r.json()).map((s: { i: number }) => [s.i, s])) };
+  if (memo && Date.now() - memo.t < 3e5) return memo.m;
+  let liste: Histoire[] | null = null;
+  for (const s of SOURCES) {
+    const d = await fetch(s, { redirect: "manual" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (Array.isArray(d) && d.length) { liste = d; break; }
   }
+  if (liste) await db.regler("catalogue", JSON.stringify(liste.map(({ i, t, f, e, v }) => ({ i, t, f, e, v }))));
+  else liste = JSON.parse((await db.reglage("catalogue")) ?? "null");
+  if (!liste) throw new Error("catalogue introuvable");
+  memo = { t: Date.now(), m: new Map(liste.map((s) => [s.i, s])) };
   return memo.m;
 }
-const v = ventes({ db: creeBase(URL_BASE, cleBase), stripe: cleStripe && clePublique ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que` });
+// Laisse finir un travail après l'envoi de la réponse.
+// deno-lint-ignore no-explicit-any
+const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
+const v = ventes({ db, stripe: cleStripe && clePublique ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
 
 async function empreinte(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
@@ -34,7 +46,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: entetes });
   const u = new URL(req.url), route = `${req.method} ${u.pathname.split("/").pop()}`;
   try {
-    if (route === "GET etat") return rend(await v.etat());
+    if (route === "GET etat") {
+      enFond(catalogue().catch((e) => console.error(e.message))); // prêt avant le premier achat
+      return rend(await v.etat());
+    }
     if (route === "GET commande") return rend(await v.commande(u.searchParams.get("jeton")));
     if (req.method === "POST") {
       const t = await req.text();
