@@ -1,4 +1,5 @@
 // Réglages du site en ligne.
 // image : adresse de la couverture d'une histoire. api : adresse des ventes (vide = paiement simulé).
+// paypal : true affiche son logo dans le panier et en bas de page, à mettre seulement si PayPal est activé dans Stripe.
 // vendeur (nom, SIRET, adresse), contact et mediateur : affichés dans les pages légales, à remplir avant l'ouverture au public.
-window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'https://zadbrlqdctbqkcwosbxo.supabase.co/functions/v1/sagath7que',vendeur:'',contact:'',mediateur:''};
+window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'https://zadbrlqdctbqkcwosbxo.supabase.co/functions/v1/sagath7que',paypal:true,vendeur:'',contact:'',mediateur:''};

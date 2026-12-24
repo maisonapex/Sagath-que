@@ -12,13 +12,13 @@ const { v, S, paie, q } = await monte({ mode: process.env.MODE || 'test', site, 
 for (const i of (process.env.PRETES || '18,145,17').split(',')) await q('insert into saga_fichiers(i,lien,lien_kit) values($1,$2,$3)', [+i, `https://exemple.fr/videos-${i}`, `https://exemple.fr/kit-${i}`]);
 // la même protection que sur le vrai site
 const csp = (await readFile(new URL('../netlify.toml', import.meta.url), 'utf8')).match(/Content-Security-Policy = "(.*)"/)[1];
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 const corps = async (r) => { let t = ''; for await (const c of r) t += c; return JSON.parse(t || '{}'); };
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, site), rend = (d, s = 200, t = 'application/json') => { res.writeHead(s, { 'content-security-policy': csp, 'content-type': t + (/text|json/.test(t) ? '; charset=utf-8' : '') }); res.end(typeof d === 'string' || Buffer.isBuffer(d) ? d : JSON.stringify(d)); };
   try {
-    if (u.pathname === '/config.js') return rend(`window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'/api',stripe:'/faux-stripe.js',contact:'',mediateur:''};`, 200, 'text/javascript');
+    if (u.pathname === '/config.js') return rend(`window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'/api',stripe:'/faux-stripe.js',paypal:true,contact:'',mediateur:''};`, 200, 'text/javascript');
     if (u.pathname === '/api/etat') return rend(await v.etat());
     if (u.pathname === '/api/commande') return rend(await v.commande(u.searchParams.get('jeton')));
     if (u.pathname === '/api/achat') return rend(await v.achat(await corps(req), 'local'));

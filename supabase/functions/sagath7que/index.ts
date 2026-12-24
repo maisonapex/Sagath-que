@@ -7,7 +7,11 @@ const SITE = "https://sagath7que.netlify.app";
 const SITES = [SITE];
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const cleBase = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
-const cleStripe = Deno.env.get("SAGATH7QUE_STRIPE_KEY")?.trim(), clePublique = Deno.env.get("SAGATH7QUE_STRIPE_PUBLIC")?.trim();
+// Les clés sont reconnues à leur début (sk_ ou pk_), même collées l'une à la place de l'autre. Elles doivent être du même mode, test ou réel.
+const cles = ["SAGATH7QUE_STRIPE_KEY", "SAGATH7QUE_STRIPE_PUBLIC"].map((n) => Deno.env.get(n)?.trim() ?? "");
+const cleStripe = cles.find((c) => /^(sk|rk)_/.test(c)), clePublique = cles.find((c) => c.startsWith("pk_"));
+const relie = cleStripe && clePublique && cleStripe.includes("_live_") === clePublique.includes("_live_");
+if (!relie) console.warn("Stripe pas relié. Clés :", cles.map((c) => c.slice(0, 3) || "absente").join(", "), "| noms trouvés :", Object.keys(Deno.env.toObject()).filter((n) => /stripe|saga/i.test(n)).join(", ") || "aucun");
 
 const db = creeBase(URL_BASE, cleBase);
 
@@ -31,7 +35,7 @@ async function catalogue() {
 // Laisse finir un travail après l'envoi de la réponse.
 // deno-lint-ignore no-explicit-any
 const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
-const v = ventes({ db, stripe: cleStripe && clePublique ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
+const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
 
 async function empreinte(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();

@@ -50,7 +50,7 @@ function fete(){if(S.calme)return;const t=$('.miens .sort');if(!t)return;setTime
 const message=(M,t,p,b)=>M.innerHTML=`<header class="tete"><h1>${t}</h1><p>${p}</p><p style="margin-top:26px">${b}</p></header>`;
 const VOIR='<a class="btn" href="#tout">Voir les histoires</a>',ici=M=>M.isConnected;
 async function commande(j,M){message(M,'On vérifie ton paiement','Ça prend quelques secondes. Laisse cette page ouverte.','<span class="attente" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>');
- for(let n=0;n<14;n++){let c;try{c=await lit(j)}catch{if(n<4){await attends(1500);continue}if(ici(M)){message(M,'La page ne répond pas','Ton paiement n\'est pas perdu. Recharge cette page dans un instant.','<button class="btn" id="reco">Recharger</button>');$('#reco').onclick=()=>location.reload()}return}
+ for(let n=0;n<(S.attente()?.jeton===j?5:14);n++){let c;try{c=await lit(j)}catch{if(n<4){await attends(1500);continue}if(ici(M)){message(M,'La page ne répond pas','Ton paiement n\'est pas perdu. Recharge cette page dans un instant.','<button class="btn" id="reco">Recharger</button>');$('#reco').onclick=()=>location.reload()}return}
   if(!ici(M))return;
   if(!c)return message(M,'Achat introuvable','Le lien est incomplet. Ouvre celui que tu as reçu avec ton reçu de paiement.',VOIR);
   if(c.statut==='payee'){const l=S.lire('achats',[]),neuf=!l.some(a=>a.j===j);if(neuf){l.unshift({j,t:c.articles.map(a=>a.t),d:c.date,i:c.articles[0].i});S.ecrire('achats',l.slice(0,60));await S.paye()}
@@ -58,6 +58,7 @@ async function commande(j,M){message(M,'On vérifie ton paiement','Ça prend que
   if(c.statut==='remboursee'||c.statut==='conflit')return message(M,'Tu es remboursé','Une histoire de ta commande venait d\'être achetée par quelqu\'un d\'autre. Le montant complet revient sur ta carte sous 5 à 10 jours.',VOIR);
   if(c.statut==='annulee')return message(M,'Ce paiement a été annulé','Rien n\'a été débité. Les histoires sont revenues en vente.',VOIR);
   await attends(2200)}
+ if(ici(M)&&S.attente()?.jeton===j)return message(M,'Le paiement n\'est pas terminé','Rien n\'a été débité. Tes histoires sont encore réservées pour toi.','<a class="btn" href="#paiement">Reprendre le paiement</a>');
  if(ici(M))message(M,'Ton paiement n\'est pas encore confirmé','Si tu viens de payer, recharge cette page dans une minute.',VOIR)}
 window.MERCI=()=>{const M=$('#merci'),j=new URLSearchParams(location.search).get('commande');
  if(S.demo()){montre(S.demo(),M);fete();return}

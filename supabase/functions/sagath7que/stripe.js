@@ -24,7 +24,14 @@ export function creeStripe(cle, clePublique, base = "https://api.stripe.com/v1")
   const mode = /^(sk|rk)_live_/.test(cle) ? "live" : "test";
   return {
     mode, clePublique,
-    session: (p) => appel("POST", "/checkout/sessions", p, `saga-${p.client_reference_id}`),
+    // Carte, Apple Pay, Google Pay, Link et PayPal, selon ce qui est activé dans le tableau de bord de Stripe.
+    async session(p) {
+      const cree = (moyens, n) => appel("POST", "/checkout/sessions", { ...p, ...moyens }, `saga-${p.client_reference_id}-${n}`);
+      try { return await cree({ allowed_payment_method_types: ["card", "link", "paypal"] }, 1); } catch (e) {
+        if (!/payment.method/i.test(e.message)) throw e;
+        return await cree({ payment_method_types: ["card"] }, 2);
+      }
+    },
     lire: (id) => appel("GET", `/checkout/sessions/${id}`),
     expirer: (id) => appel("POST", `/checkout/sessions/${id}/expire`),
     rembourser: (pi, commande) => appel("POST", "/refunds", { payment_intent: pi, metadata: { commande } }, `saga-remb-${commande}`),

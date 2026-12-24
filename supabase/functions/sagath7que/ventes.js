@@ -56,7 +56,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
       const page = `${site}/?commande=${c.jeton}#merci`;
       // ui_mode « elements » : le formulaire de paiement s'affiche dans notre page, la carte va directement à Stripe
       const p = await stripe.session({
-        mode: "payment", ui_mode: "elements", payment_method_types: ["card"], expires_at: fin, client_reference_id: c.id,
+        mode: "payment", ui_mode: "elements", expires_at: fin, client_reference_id: c.id,
         return_url: page,
         metadata: { commande: c.id, site: "sagath7que" },
         payment_intent_data: { description: `Sagath7que, commande ${c.numero}. Tes vidéos : ${page}`, metadata: { commande: c.id, site: "sagath7que" } },
@@ -73,7 +73,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
       });
       await db.session(c.id, p.id);
       enFond(stripe.prepare?.(`${urlApi}/stripe`, new URL(site).hostname, db).catch((e) => console.error("réglage", e.message)));
-      return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: fin * 1000, montant };
+      return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: fin * 1000, montant, moyens: p.payment_method_types ?? ["card"] };
     } catch (e) {
       await db.liberer(c.id);
       console.error("stripe", e.message);
