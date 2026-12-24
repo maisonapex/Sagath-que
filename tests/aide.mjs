@@ -5,7 +5,7 @@ import { ventes } from '../supabase/functions/sagath7que/ventes.js';
 
 export const SITE = 'https://sagath7que.netlify.app';
 const CAT = new Map([[1, 'short'], [2, 'short'], [3, 'short'], [4, 'long'], [5, 'long'], [6, 'short'], [7, 'short']].map(([i, f]) => [i, { i, f, t: 'Histoire ' + i, e: 40, ...(i === 7 ? { v: 1 } : {}) }]));
-export async function monte({ mode = 'test', site = SITE, cat = CAT } = {}) {
+export async function monte({ mode = 'test', site = SITE, cat = CAT, parMail = false } = {}) {
   const pg = new PGlite();
   await pg.exec('create role anon; create role authenticated; create role service_role;');
   await pg.exec(readFileSync(new URL('../supabase/migrations/20261224064000_sagath7que_ventes.sql', import.meta.url), 'utf8'));
@@ -34,7 +34,7 @@ export async function monte({ mode = 'test', site = SITE, cat = CAT } = {}) {
     async rembourser(pi) { remb.push(pi); },
   };
   const paie = (id) => Object.assign(S.get(id), { status: 'complete', payment_status: 'paid', payment_intent: 'pi_' + id, customer_details: { email: 'client@exemple.fr' } });
-  const v = ventes({ db, stripe, catalogue: async () => cat, sites: [site], urlApi: 'x' });
+  const v = ventes({ db, stripe, catalogue: async () => cat, sites: [site], urlApi: 'x', parMail });
   const achete = (ids, plus = {}, e = 'ip') => v.achat({ accord: true, retour: site + '/', articles: ids.map((i) => ({ i })), ...plus }, e);
   return { pg, q, db, stripe, paie, v, achete, S };
 }

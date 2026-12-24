@@ -27,7 +27,7 @@ npm run essai   # le site complet avec un faux formulaire Stripe, sur http://127
 
 - Clés Stripe : deux secrets de la fonction Supabase, du même mode. `SAGATH7QUE_STRIPE_KEY` = clé secrète (`sk_…`), jamais dans ce dépôt. `SAGATH7QUE_STRIPE_PUBLIC` = clé publique (`pk_…`). Une clé `sk_test_` ouvre le mode test, une clé `sk_live_` ouvre les vraies ventes.
 - La version de `stripe.js` (`endive`, dans `site/paiement.js`) va avec la version d'API de `stripe.js` de la fonction (`2026-12-16.endive`) : changer les deux ensemble.
-- En vraies ventes, une histoire ne s'achète que si son lien de téléchargement est dans la table `saga_fichiers` (`i` = numéro de l'histoire, `lien`, `lien_kit`). Sinon le site affiche « Bientôt en vente ».
+- Les vidéos partent par e-mail après l'achat (`parMail: true` dans `index.ts`) : l'adresse de l'acheteur est dans Stripe et sur la commande. Le délai annoncé se règle dans `site/config.js` (`delai`). Si un lien est mis dans la table `saga_fichiers` (`i` = numéro de l'histoire, `lien`, `lien_kit`), il s'affiche aussi sur la page d'achat.
 - Avant de passer en vraies ventes, vider les achats de test : `delete from saga_unites; delete from saga_commandes where mode = 'test';`
 - Vendeur (nom, SIRET, adresse), e-mail de contact et médiateur : `site/config.js`, à remplir avant l'ouverture au public.
 - Couvertures : `site/couvertures/<numéro>.webp`. Une histoire sans couverture n'est pas dans `site/histoires.json`.

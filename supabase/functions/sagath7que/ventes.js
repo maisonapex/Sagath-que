@@ -10,8 +10,9 @@ const refuse = (code, erreur, plus = {}) => { throw new Refus(code, { erreur, ..
 const entier = (x) => Number.isInteger(x) && x > 0;
 const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 
-export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
-  const mode = stripe?.mode ?? null;
+// parMail : les vidéos partent par e-mail après l'achat, donc une histoire se vend même sans lien dans saga_fichiers.
+export function ventes({ db, stripe, catalogue, sites, urlApi, parMail = false, enFond = () => {}, maintenant = () => Date.now() }) {
+  const mode = stripe?.mode ?? null, exigeLien = mode === "live" && !parMail;
 
   async function etat() {
     const [unites, fichiers] = await Promise.all([db.unites(), db.fichiers()]);
@@ -21,7 +22,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
       vendues: unites.filter((u) => u.statut === "vendue").map((u) => u.i),
       reservees: unites.filter((u) => u.statut === "reservee" && new Date(u.jusqua) > t).map((u) => u.i),
       // en mode test, tout peut être acheté pour vérifier le parcours
-      pretes: mode === "live" ? fichiers.map((f) => f.i) : null,
+      pretes: exigeLien ? fichiers.map((f) => f.i) : null,
     };
   }
 
@@ -37,7 +38,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     const cat = await catalogue();
     const lignes = demandes.map((a) => ({ s: cat.get(a.i), kit: a.kit === true }));
     if (lignes.some((l) => !l.s || l.s.v)) refuse(400, "Une histoire du panier n'est pas à vendre.");
-    if (mode === "live") {
+    if (exigeLien) {
       const prets = new Set((await db.fichiers()).map((f) => f.i)), pas = ids.filter((i) => !prets.has(i));
       if (pas.length) refuse(409, "Une histoire n'est pas encore en vente.", { pasprets: pas });
     }
@@ -59,7 +60,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
         mode: "payment", ui_mode: "elements", expires_at: fin, client_reference_id: c.id,
         return_url: page,
         metadata: { commande: c.id, site: "sagath7que" },
-        payment_intent_data: { description: `Sagath7que, commande ${c.numero}. Tes vidéos : ${page}`, metadata: { commande: c.id, site: "sagath7que" } },
+        payment_intent_data: { description: `Sagath7que, commande ${c.numero} : ${articles.map((a) => a.t + (a.kit ? " (avec kit)" : "")).join(", ").slice(0, 600)}. Ta page d'achat : ${page}`, metadata: { commande: c.id, site: "sagath7que" } },
         line_items: [
           ...lignes.map((l) => ({
             quantity: 1,
@@ -98,7 +99,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     const v = await verifie(c), payee = v.statut === "payee";
     const liens = payee ? new Map((await db.fichiers(v.articles.map((a) => a.i))).map((f) => [f.i, f])) : new Map();
     return {
-      numero: v.numero, statut: v.statut, montant: v.montant, mode: v.mode, date: v.paye_le,
+      numero: v.numero, statut: v.statut, montant: v.montant, mode: v.mode, date: v.paye_le, email: payee ? v.email : null,
       articles: v.articles.map((a) => ({ ...a, lien: liens.get(a.i)?.lien ?? null, lien_kit: a.kit ? liens.get(a.i)?.lien_kit ?? null : null })),
     };
   }

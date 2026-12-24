@@ -48,7 +48,7 @@ async function catalogue() {
 // Laisse finir un travail après l'envoi de la réponse.
 // deno-lint-ignore no-explicit-any
 const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
-const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
+const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, parMail: true, enFond });
 
 async function empreinte(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();

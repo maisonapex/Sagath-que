@@ -87,6 +87,15 @@ test('en vrai paiement, seules les histoires dont les vidéos sont prêtes se ve
   await q("insert into saga_fichiers(i,lien) values(1,'https://fichiers/1')");
   assert.deepEqual((await v.etat()).pretes, [1]); await achete([1]);
 });
+test('avec l\'envoi par e-mail, toutes les histoires se vendent et l\'adresse n\'est donnée qu\'après le paiement', async () => {
+  const { achete, paie, S, v } = await monte({ mode: 'live', parMail: true });
+  assert.equal((await v.etat()).pretes, null);
+  const { jeton } = await achete([1, 4]);
+  assert.match(S.get('cs_1').p.payment_intent_data.description, /Histoire 1, Histoire 4/);
+  assert.equal((await v.commande(jeton)).email, null);
+  paie('cs_1');
+  assert.equal((await v.commande(jeton)).email, 'client@exemple.fr');
+});
 test('le lien n\'est jamais donné avant le paiement', async () => {
   const { achete, q, v } = await monte();
   await q("insert into saga_fichiers(i,lien) values(1,'https://fichiers/1')");
