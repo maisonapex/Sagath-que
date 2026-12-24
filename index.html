@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sagath7que, des histoires vidéo prêtes à publier</title>
+<meta name="description" content="Des histoires vidéo complètes, déjà créées, en Shorts ou en vidéo longue. Chacune est vendue une seule fois.">
+<meta name="theme-color" content="#1f0018">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://maisonapex.github.io/Sagath-que/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sagath7que">
+<meta property="og:title" content="Sagath7que, des histoires vidéo prêtes à publier">
+<meta property="og:description" content="Une histoire, un seul propriétaire. Choisis la tienne avant les autres.">
+<meta property="og:image" content="https://maisonapex.github.io/Sagath-que/partage.jpg">
+<meta property="og:url" content="https://maisonapex.github.io/Sagath-que/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button id="portes" aria-label="Entrer dans Sagath7que"><canvas></canvas><span class="nom"><img src="logo-sagath7que.webp" alt="Sagath7que"><em><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.500v13a1 1 0 0 0 1.500.86l10.500-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500z"/></svg>Appuie pour entrer</em></span></button>
+<header id="barre"><div class="w"><a class="logo" href="#accueil" aria-label="Sagath7que, accueil"><img class="l1" src="logo-symbole.webp" alt="" width="420" height="409"><img class="l2" src="logo-sagath7que.webp" alt="" width="1000" height="201"></a>
+<nav id="nav" aria-label="Menu principal"><a href="#categories">Catégories</a><a href="#styles">Styles</a><a href="#shorts">Shorts</a><a href="#longues">Vidéos longues</a><a href="#exemples">Exemples</a><a href="#tarifs">Tarifs</a><a href="#questions">Questions</a></nav>
+<button id="bpan" class="bpan"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path class="rabat" d="M9 8V6a3 3 0 0 1 6 0v2M4.500 8h15"/><path d="M5 8l1.200 12h11.600L19 8"/></svg><span id="btot">Panier</span><span class="q" id="bq">0</span></button>
+<button id="burger" aria-label="Ouvrir le menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 7h16M4 13h16M4 19h10"/></svg></button></div></header>
+<div class="w"><nav id="fil" aria-label="Fil de navigation" hidden></nav></div>
+<main id="vue"><div class="w tete"><h1>Des histoires complètes, prêtes à publier.</h1></div></main>
+<footer><div class="w"><img src="logo-sagath7que.webp" alt="Sagath7que" width="200" height="40" style="height:auto"><p>Une histoire, un seul propriétaire. Les vidéos sont créées avec l'IA : pense à activer l'étiquette «&nbsp;contenu&nbsp;IA&nbsp;» quand tu publies.</p><nav aria-label="Informations"><a href="#merci">Mes achats</a><a href="#cgv">Conditions de vente</a><a href="#mentions">Mentions légales</a><a href="#confidentialite">Confidentialité</a></nav><div id="paye"></div><span id="outils"></span></div></footer>
+<dialog id="menu" aria-label="Menu"><button class="ferme" data-ferme aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg></button><div class="def"><div class="gr"><a href="#accueil" style="--i:0">Accueil</a><a href="#categories" style="--i:1">Catégories</a><a href="#styles" style="--i:2">Styles</a><a href="#shorts" style="--i:3">Shorts</a><a href="#longues" style="--i:4">Vidéos longues</a><a href="#exemples" style="--i:5">Exemples</a><a href="#tarifs" style="--i:6">Tarifs</a><a href="#questions" style="--i:7">Questions</a></div><form class="cherche"><input type="search" placeholder="Chercher une histoire" aria-label="Chercher une histoire"><button class="btn">Chercher</button></form><div id="mcats"></div></div></dialog>
+<dialog id="fiche" class="fi" aria-labelledby="ft"></dialog>
+<dialog id="panier" class="pa" aria-labelledby="pt"></dialog>
+<div id="dit" role="status"></div>
+<script src="config.js"></script>
+<script src="triangle.js"></script>
+<script src="intro.js"></script>
+<script src="app.js"></script>
+<script src="textes.js"></script>
+<script src="achat.js"></script>
+<script src="paiement.js"></script>
+</body>
+</html>
