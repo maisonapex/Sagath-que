@@ -1,7 +1,9 @@
 // npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { SITE, monte } from './aide.mjs';
+import { PRIX, prix } from '../supabase/functions/sagath7que/ventes.js';
 
 const refus = (code) => (e) => e.code === code;
 
@@ -24,6 +26,15 @@ test('le message de Stripe confirme aussi, même reçu deux fois', async () => {
   const { jeton } = await achete([2]); paie('cs_1');
   await v.evenement({ data: { object: { id: 'cs_1' } } }); await v.evenement({ data: { object: { id: 'cs_1' } } });
   assert.equal((await v.commande(jeton)).statut, 'payee');
+});
+test('le prix suit le nombre d\'épisodes, et le site affiche la même grille que le paiement', async () => {
+  const lis = (f) => readFileSync(new URL('../site/' + f, import.meta.url), 'utf8');
+  assert.deepEqual(new Function('return ' + /PRIX=(\{.*?\]\]\})/.exec(lis('app.js'))[1])(), PRIX);
+  assert.deepEqual([30, 39, 40, 49, 50, 59, 60, 74].map((e) => prix({ f: 'short', e })), [790, 790, 990, 990, 1190, 1190, 1390, 1390]);
+  for (const s of JSON.parse(lis('histoires.json'))) assert.equal(prix(s) % 100, 90, s.t);
+  const cat = new Map([[1, { i: 1, f: 'short', t: 'Petite', e: 31 }], [2, { i: 2, f: 'short', t: 'Grande', e: 74 }], [3, { i: 3, f: 'long', t: 'Longue', e: 9 }]]);
+  const { S, achete } = await monte({ cat }); await achete([1, 2, 3]);
+  assert.equal(S.get('cs_1').amount_total, 790 + 1390 + 1990);
 });
 test('un faux message ne valide rien', async () => {
   const { v, achete } = await monte();
