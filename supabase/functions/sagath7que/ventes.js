@@ -15,19 +15,18 @@ const refuse = (code, erreur, plus = {}) => { throw new Refus(code, { erreur, ..
 const entier = (x) => Number.isInteger(x) && x > 0;
 const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 
-// parMail : les vidéos partent par e-mail après l'achat, donc une histoire se vend même sans lien dans saga_fichiers.
-export function ventes({ db, stripe, catalogue, sites, urlApi, parMail = false, enFond = () => {}, maintenant = () => Date.now() }) {
-  const mode = stripe?.mode ?? null, exigeLien = mode === "live" && !parMail;
+// En vrai paiement, seules les histoires de db.pretes() se vendent (null = toutes). Les vidéos partent par e-mail après l'achat.
+export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
+  const mode = stripe?.mode ?? null, aVendre = async () => mode === "live" ? db.pretes() : null;
 
   async function etat() {
-    const [unites, fichiers] = await Promise.all([db.unites(), db.fichiers()]);
+    const [unites, pretes] = await Promise.all([db.unites(), aVendre()]);
     const t = maintenant();
     return {
       ouvert: !!stripe, mode,
       vendues: unites.filter((u) => u.statut === "vendue").map((u) => u.i),
       reservees: unites.filter((u) => u.statut === "reservee" && new Date(u.jusqua) > t).map((u) => u.i),
-      // en mode test, tout peut être acheté pour vérifier le parcours
-      pretes: exigeLien ? fichiers.map((f) => f.i) : null,
+      pretes,
     };
   }
 
@@ -43,8 +42,9 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, parMail = false, 
     const cat = await catalogue();
     const lignes = demandes.map((a) => ({ s: cat.get(a.i), kit: a.kit === true }));
     if (lignes.some((l) => !l.s || l.s.v)) refuse(400, "Une histoire du panier n'est pas à vendre.");
-    if (exigeLien) {
-      const prets = new Set((await db.fichiers()).map((f) => f.i)), pas = ids.filter((i) => !prets.has(i));
+    const prets = await aVendre();
+    if (prets) {
+      const pas = ids.filter((i) => !prets.includes(i));
       if (pas.length) refuse(409, "Une histoire n'est pas encore en vente.", { pasprets: pas });
     }
     if (vraiJeton(corps.ancien)) await annuler(corps.ancien).catch(() => {});

@@ -11,7 +11,11 @@ export function creeBase(url, cle) {
     return t ? JSON.parse(t) : null;
   };
   const un = async (filtre) => (await appel("GET", `saga_commandes?${filtre}&limit=1`))[0] ?? null;
+  const reglage = async (c) => (await appel("GET", `saga_reglages?cle=eq.${c}`))[0]?.valeur ?? null;
   return {
+    reglage,
+    // réglage « pretes » : « toutes », ou la liste des numéros en vente, par exemple [12,45]
+    pretes: async () => { const v = await reglage("pretes"); return v === "toutes" ? null : JSON.parse(v ?? "[]"); },
     unites: () => appel("GET", "saga_unites?select=i,statut,jusqua"),
     fichiers: (ids) => appel("GET", `saga_fichiers?select=i,lien,lien_kit${ids ? `&i=in.(${ids.join(",")})` : ""}`),
     nouvelle: async (c) => (await appel("POST", "saga_commandes", c, "return=representation"))[0],
@@ -24,7 +28,6 @@ export function creeBase(url, cle) {
     parId: (id) => un(`id=eq.${id}`),
     parJeton: (j) => un(`jeton=eq.${j}`),
     parSession: (s) => un(`session_id=eq.${s}`),
-    reglage: async (c) => (await appel("GET", `saga_reglages?cle=eq.${c}`))[0]?.valeur ?? null,
     regler: (cle2, valeur) => appel("POST", "saga_reglages", { cle: cle2, valeur }, "resolution=merge-duplicates"),
   };
 }

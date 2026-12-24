@@ -35,9 +35,9 @@ export function creeStripe(cle, clePublique, base = "https://api.stripe.com/v1")
     lire: (id) => appel("GET", `/checkout/sessions/${id}`),
     expirer: (id) => appel("POST", `/checkout/sessions/${id}/expire`),
     rembourser: (pi, commande) => appel("POST", "/refunds", { payment_intent: pi, metadata: { commande } }, `saga-remb-${commande}`),
-    // Fait une seule fois par mode : Stripe prévient cette fonction, et le site a le droit d'afficher Apple Pay et Google Pay.
+    // Fait une seule fois par mode et par adresse : Stripe prévient cette fonction, et le site a le droit d'afficher Apple Pay et Google Pay.
     async prepare(url, domaine, db) {
-      const w = `webhook_${mode}`, d = `domaine_${mode}`;
+      const w = `webhook_${mode}`, d = `domaine_${mode}_${domaine}`;
       if (!await db.reglage(w)) {
         const x = await appel("POST", "/webhook_endpoints", { url, enabled_events: ["checkout.session.completed", "checkout.session.expired"], description: "Sagath7que" });
         await db.regler(w, x.id);

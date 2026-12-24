@@ -99,14 +99,15 @@ test('un même visiteur ne peut pas bloquer tout le catalogue', async () => {
   for (const i of [1, 2, 3, 4, 5, 6]) await achete([i], {}, 'ip');
   await assert.rejects(achete([1], {}, 'ip'), refus(429));
 });
-test('en vrai paiement, seules les histoires dont les vidéos sont prêtes se vendent', async () => {
-  const { achete, q, v } = await monte({ mode: 'live' });
-  await assert.rejects(achete([1]), (e) => e.code === 409 && e.corps.pasprets[0] === 1);
-  await q("insert into saga_fichiers(i,lien) values(1,'https://fichiers/1')");
-  assert.deepEqual((await v.etat()).pretes, [1]); await achete([1]);
+test('en vrai paiement, seules les histoires mises en vente s\'achètent', async () => {
+  const { achete, v } = await monte({ mode: 'live', pretes: [1] });
+  assert.deepEqual((await v.etat()).pretes, [1]);
+  await assert.rejects(achete([1, 2]), (e) => e.code === 409 && e.corps.pasprets.join() === '2');
+  await achete([1]);
+  await assert.rejects((await monte({ mode: 'live', pretes: [] })).achete([1]), refus(409));
 });
-test('avec l\'envoi par e-mail, toutes les histoires se vendent et l\'adresse n\'est donnée qu\'après le paiement', async () => {
-  const { achete, paie, S, v } = await monte({ mode: 'live', parMail: true });
+test('quand tout est en vente, l\'adresse de l\'acheteur n\'est donnée qu\'après le paiement', async () => {
+  const { achete, paie, S, v } = await monte({ mode: 'live' });
   assert.equal((await v.etat()).pretes, null);
   const { jeton } = await achete([1, 4]);
   assert.match(S.get('cs_1').p.payment_intent_data.description, /Histoire 1, Histoire 4/);

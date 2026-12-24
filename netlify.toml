@@ -1,28 +1,3 @@
-# stripe.com et link.com : le formulaire de paiement affiché dans la page « Paiement ».
-# Le dossier site/ est servi tel quel, sans construction.
+# Le dossier site/ est servi tel quel, sans construction. Les en-têtes sont dans site/_headers.
 [build]
   publish = "site"
-
-[[headers]]
-  for = "/*"
-  [headers.values]
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.stripe.com https://*.link.com; connect-src 'self' https://zadbrlqdctbqkcwosbxo.supabase.co https://api.stripe.com https://link.com https://*.link.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-
-[[headers]]
-  for = "/couvertures/*"
-  [headers.values]
-    Cache-Control = "public, max-age=2592000"
-
-[[headers]]
-  for = "/videos/*"
-  [headers.values]
-    Cache-Control = "public, max-age=2592000"
-
-[[headers]]
-  for = "/fonts/*"
-  [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
-    Access-Control-Allow-Origin = "*" # le formulaire de Stripe reprend la police du site

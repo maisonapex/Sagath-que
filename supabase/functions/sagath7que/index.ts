@@ -4,10 +4,11 @@ import { creeStripe } from "./stripe.js";
 import { creeBase } from "./base.js";
 
 const SITE = "https://sagath7que.netlify.app";
-const SITES = [SITE];
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const cleBase = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
 const db = creeBase(URL_BASE, cleBase);
+// Les adresses où le site a le droit de vendre : réglage « adresses », par exemple ["https://exemple.fr"]. Lu au démarrage.
+const SITES: string[] = [SITE, ...JSON.parse((await db.reglage("adresses").catch(() => null)) ?? "[]")];
 
 // Les clés sont reconnues à leur début (sk_, rk_ ou pk_), même collées sous un autre nom ou avec un texte autour.
 // La clé publique n'est pas un secret : elle peut aussi être dans saga_reglages, sous le nom « cle_publique ».
@@ -28,18 +29,14 @@ const forme = (v: string) => {
 };
 if (!relie) console.warn("Stripe pas relié.", secrets.map(([n, v]) => `${lire(n) ? "(clé mise dans Name)" : n} = ${forme(v)}`).join(" ; ") || "aucun secret");
 
-// Le catalogue fait foi pour les titres et les prix. Il vient du site, sinon du dépôt, sinon de la dernière copie gardée en base.
+// Le catalogue fait foi pour les titres et les prix. Il vient du dépôt, sinon de la dernière copie gardée en base.
 type Histoire = { i: number; t: string; f: string; e: number; v?: number };
-const SOURCES = [`${SITE}/histoires.json`, "https://raw.githubusercontent.com/maisonapex/Sagath-que/main/site/histoires.json"];
+const SOURCE = "https://raw.githubusercontent.com/maisonapex/Sagath-que/main/site/histoires.json";
 let memo: { t: number; m: Map<number, Histoire> } | null = null;
 async function catalogue() {
   if (memo && Date.now() - memo.t < 3e5) return memo.m;
-  let liste: Histoire[] | null = null;
-  for (const s of SOURCES) {
-    const d = await fetch(s, { redirect: "manual" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    if (Array.isArray(d) && d.length) { liste = d; break; }
-  }
-  if (liste) await db.regler("catalogue", JSON.stringify(liste.map(({ i, t, f, e, v }) => ({ i, t, f, e, v }))));
+  let liste: Histoire[] | null = await fetch(SOURCE).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (liste?.length) await db.regler("catalogue", JSON.stringify(liste.map(({ i, t, f, e, v }) => ({ i, t, f, e, v }))));
   else liste = JSON.parse((await db.reglage("catalogue")) ?? "null");
   if (!liste) throw new Error("catalogue introuvable");
   memo = { t: Date.now(), m: new Map(liste.map((s) => [s.i, s])) };
@@ -48,7 +45,7 @@ async function catalogue() {
 // Laisse finir un travail après l'envoi de la réponse.
 // deno-lint-ignore no-explicit-any
 const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
-const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, parMail: true, enFond });
+const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
 
 async function empreinte(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();

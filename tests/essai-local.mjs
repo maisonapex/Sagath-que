@@ -8,10 +8,9 @@ import { monte } from './aide.mjs';
 
 const PORT = +process.env.PORT || 8100, site = `http://127.0.0.1:${PORT}`, racine = process.env.SITE_DIR || fileURLToPath(new URL('../site/', import.meta.url));
 const cat = new Map(JSON.parse(await readFile(join(racine, 'histoires.json'))).map((s) => [s.i, s]));
-const { v, S, paie, q } = await monte({ mode: process.env.MODE || 'test', site, cat, parMail: process.env.PRETES === undefined });
-for (const i of (process.env.PRETES || '').split(',').filter(Boolean)) await q('insert into saga_fichiers(i,lien,lien_kit) values($1,$2,$3)', [+i, `https://exemple.fr/videos-${i}`, `https://exemple.fr/kit-${i}`]);
+const { v, S, paie } = await monte({ mode: process.env.MODE || 'test', site, cat, pretes: process.env.PRETES === undefined ? null : process.env.PRETES.split(',').filter(Boolean).map(Number) });
 // la même protection que sur le vrai site
-const csp = (await readFile(new URL('../netlify.toml', import.meta.url), 'utf8')).match(/Content-Security-Policy = "(.*)"/)[1];
+const csp = (await readFile(new URL('../site/_headers', import.meta.url), 'utf8')).match(/Content-Security-Policy: (.*)/)[1];
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
 const corps = async (r) => { let t = ''; for await (const c of r) t += c; return JSON.parse(t || '{}'); };
 
