@@ -58,7 +58,7 @@ main{min-height:70vh}
 .livres{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2vw,24px)}
 .livres a{position:relative;display:block;aspect-ratio:3/4.4;border-radius:28px;overflow:hidden;text-decoration:none;color:#fff;background:#111;box-shadow:0 0 0 5px var(--c),0 26px 50px #0009;transition:transform .5s var(--elan),opacity .2s}
 .livres a:nth-child(1){--c:var(--rose);rotate:-2deg}.livres a:nth-child(2){--c:var(--bleu);rotate:2deg;margin-top:26px;margin-bottom:-26px}.livres a:hover{transform:translateY(-12px) rotate(1.5deg)}
-.livres video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .8s var(--net)}.livres a:hover video{transform:scale(1.07)}
+.livres video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:transform .8s var(--net)}.livres a:hover video{transform:scale(1.07)}
 .livres .txt{position:absolute;inset:auto 0 0;padding:70px 16px 18px;background:linear-gradient(#0000,#14000ff2 52%);font-weight:600}
 .livres b{display:block;font:400 clamp(1.5rem,5.6vw,2.5rem)/1 var(--t);margin-bottom:5px}
 .nb{display:inline-block;margin-top:9px;background:var(--c);color:var(--encre);font-weight:800;border-radius:99px;padding:4px 13px;font-size:.88rem;white-space:nowrap}
