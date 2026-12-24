@@ -9,14 +9,24 @@ const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const cleBase = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
 const db = creeBase(URL_BASE, cleBase);
 
-// Les clés sont reconnues à leur début (sk_ ou pk_), même collées l'une à la place de l'autre. Elles doivent être du même mode, test ou réel.
+// Les clés sont reconnues à leur début (sk_, rk_ ou pk_), même collées sous un autre nom ou avec un texte autour.
 // La clé publique n'est pas un secret : elle peut aussi être dans saga_reglages, sous le nom « cle_publique ».
-const cles = ["SAGATH7QUE_STRIPE_KEY", "SAGATH7QUE_STRIPE_PUBLIC"].map((n) => Deno.env.get(n)?.trim() ?? "");
-cles.push((await db.reglage("cle_publique").catch(() => null))?.trim() ?? "");
+const secrets = Object.entries(Deno.env.toObject()).filter(([n]) => /stripe|saga|^(sk|rk|pk)_/i.test(n));
+const lire = (v: string) => /(sk|rk|pk)_(live|test)_[A-Za-z0-9]{20,}/.exec(v)?.[0] ?? "";
+const trouvees = [...secrets.map(([, v]) => v), (await db.reglage("cle_publique").catch(() => null)) ?? ""].map(lire);
 const reel = (c: string) => c.includes("_live_");
-const cleStripe = cles.find((c) => /^(sk|rk)_/.test(c)), clePublique = cleStripe && cles.find((c) => c.startsWith("pk_") && reel(c) === reel(cleStripe));
+const secretes = trouvees.filter((c) => /^(sk|rk)_/.test(c));
+const cleStripe = secretes.find(reel) ?? secretes[0];
+const clePublique = cleStripe && trouvees.find((c) => c.startsWith("pk_") && reel(c) === reel(cleStripe));
 const relie = !!cleStripe && !!clePublique;
-if (!relie) console.warn("Stripe pas relié. Clés :", cles.map((c) => /^[a-z]{2}_(live|test)_/.exec(c)?.[0] ?? (c ? "autre" : "absente")).join(", "));
+// Dans le journal : le nom et la forme de chaque secret, jamais sa valeur.
+const forme = (v: string) => {
+  if (lire(v)) return lire(v).slice(0, 8);
+  const genre = /^mk_/.test(v) ? "identifiant mk_" : /^whsec_/.test(v) ? "secret de webhook" : /^sk_org_/.test(v) ? "clé d'organisation"
+    : /^(sk|rk|pk)_/.test(v) ? "clé coupée ou masquée" : /saga|stripe/i.test(v) ? "un nom" : /\s/.test(v) ? "du texte" : "autre";
+  return `pas une clé : ${genre}, ${v.length} caractères`;
+};
+if (!relie) console.warn("Stripe pas relié.", secrets.map(([n, v]) => `${lire(n) ? "(clé mise dans Name)" : n} = ${forme(v)}`).join(" ; ") || "aucun secret");
 
 // Le catalogue fait foi pour les titres et les prix. Il vient du site, sinon du dépôt, sinon de la dernière copie gardée en base.
 type Histoire = { i: number; t: string; f: string; e: number; v?: number };
