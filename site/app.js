@@ -26,7 +26,7 @@ const CAT={
 const UNE=[18,1114,145,17,1107,27,162,391,1088,281,129,23,1153,274,175],SEULE=17,PARTIES=[13,244,1108],PANIER5=[162,1107,145,23,1153];
 const VIDEOS={short:'videos/accueil-short.mp4',long:'videos/accueil-long.mp4'};
 // Vrais extraits du ruban : {src, img, f:'short' ou 'long', t:'Titre'}
-const FILMS=[[3,'short','Fruits'],[1,'short','Drama'],[13,'long','Drama'],[9,'short','Animé'],[2,'short','3D'],[4,'long','Romance'],[5,'short','Fruits'],[8,'short','Cinématique'],[7,'long','3D'],[11,'short','Horreur'],[10,'short','Drama'],[6,'short','Réaliste'],[12,'short','Réaliste']].map(([n,f,t])=>({src:`videos/${n}.mp4`,img:`videos/${n}.jpg`,f,t}));
+const FILMS=[[14,'short','Fruits'],[15,'short','Famille'],[3,'short','Fruits'],[1,'short','Drama'],[13,'long','Drama'],[9,'short','Animé'],[2,'short','3D'],[4,'long','Romance'],[5,'short','Fruits'],[8,'short','Cinématique'],[7,'long','3D'],[11,'short','Horreur'],[10,'short','Drama'],[6,'short','Réaliste'],[12,'short','Réaliste']].map(([n,f,t])=>({src:`videos/${n}.mp4`,img:`videos/${n}.jpg`,f,t}));
 const SECTIONS=['accueil','categories','styles','exemples','tarifs','questions'],LEGAL=['cgv','mentions','confidentialite','merci','paiement'];
 const FMT={tout:{n:'Tout'},shorts:{k:'short',n:'Shorts'},longues:{k:'long',n:'Vidéos longues'}};
 const CATS=Object.keys(CAT),NC=c=>c==='Afrique'?'Histoires africaines':c;
@@ -221,7 +221,9 @@ const ecranVu=new IntersectionObserver(l=>l.forEach(x=>{const v=x.target.querySe
 document.addEventListener('timeupdate',e=>{const f=e.target.closest?.('[data-film]');if(f&&e.target.duration)f.querySelector('.jauge2').style.setProperty('--p',e.target.currentTime/e.target.duration)},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)muet()});
 let gel=0,pos=0,avant=0;const stop=e=>{if(e.target.closest?.('#defile'))gel=Date.now()+3500};['pointerdown','wheel','touchmove','focusin','pointermove'].forEach(t=>document.addEventListener(t,stop,{passive:true}));
-function ruban(t){const d=$('#defile'),dt=Math.min(50,t-avant);avant=t;if(d&&!calme&&!document.hidden){const m=d.scrollWidth/2;if(parle||Date.now()<gel)pos=d.scrollLeft;else{if(Math.abs(pos-d.scrollLeft)>3)pos=d.scrollLeft;pos+=dt*.045;if(pos>=m)pos-=m;d.scrollLeft=pos}}requestAnimationFrame(ruban)}requestAnimationFrame(ruban);
+// Le ruban attend d'être à l'écran, puis encore 3 secondes, pour que les premières vidéos soient vues en premier.
+const aVue=d=>{const r=d.getBoundingClientRect(),v=r.top<innerHeight*.8&&r.bottom>0;if(v&&!d.dataset.vu){d.dataset.vu=1;gel=Math.max(gel,Date.now()+3000)}return v};
+function ruban(t){const d=$('#defile'),dt=Math.min(50,t-avant);avant=t;if(d&&!calme&&!document.hidden&&aVue(d)){const m=d.scrollWidth/2;if(parle||Date.now()<gel)pos=d.scrollLeft;else{if(Math.abs(pos-d.scrollLeft)>3)pos=d.scrollLeft;pos+=dt*.045;if(pos>=m)pos-=m;d.scrollLeft=pos}}requestAnimationFrame(ruban)}requestAnimationFrame(ruban);
 
 // ——— Mouvements au défilement ———
 const vues=new IntersectionObserver(l=>l.forEach(x=>{if(!x.isIntersecting)return;const e=x.target;vues.unobserve(e);
