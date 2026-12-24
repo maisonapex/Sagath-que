@@ -23,13 +23,14 @@ function commande(o){const l=o.articles.map(a=>({...a,s:S.NO[a.i]})),k=l.filter(
 const PIED=m=>`<p class="err" id="perr" role="alert"></p><button class="payer-ok" id="pok" type="submit" ${m.demo?'':'disabled'}><span>Payer ${eur(m.montant)}</span>${CADENAS}</button><p class="sur">Paiement sécurisé et chiffré par Stripe. Ton numéro de carte va directement chez eux, nous ne le voyons jamais.</p>${logos([...CARTES,...m.paypal?['paypal']:[],'applepay','googlepay'])}`;
 
 // Aperçu du site : la même page, avec une carte d'exemple déjà remplie. On ne peut rien y saisir.
+const ICI='<p class="ici">C\'est à cette adresse que nous envoyons tes vidéos.</p>';
 const exemple=o=>{const c=(n,v,x='')=>`<label ${x}>${n}<input value="${v}" readonly tabindex="-1"></label>`;return`<div class="rapides"><button type="submit" aria-label="Payer avec Apple Pay"><img src="img/pay/applepay-blanc.svg" alt="" width="51" height="24"></button><button type="submit" aria-label="Payer avec Google Pay"><img src="img/pay/googlepay-blanc.svg" alt="" width="56" height="23"></button></div><p class="oupar"><span>Ou payer par carte</span></p>
  <p class="note">Ceci est un aperçu : la carte est un exemple et rien n'est débité.</p>
- <h2>Coordonnées</h2>${c('E-mail','toi@exemple.fr')}
+ <h2>Coordonnées</h2>${c('E-mail','toi@exemple.fr')}${ICI}
  <h2>Moyen de paiement</h2><div class="moyens"><div class="moyen"><label class="choix"><input type="radio" name="moyen" value="carte" checked>Carte bancaire${logos(CARTES)}</label><div class="champs">${c('Numéro de carte','4242 4242 4242 4242','class="tout num"')}${c('Date d\'expiration','12 / 30')}${c('Code de sécurité','123')}${c('Pays','France','class="tout"')}</div></div>
  <div class="moyen"><label class="choix"><input type="radio" name="moyen" value="paypal">PayPal${logos(['paypal'])}</label><div class="champs"><p class="tout">PayPal s'ouvre pour valider le paiement, puis tu reviens ici.</p></div></div></div>${PIED({demo:1,montant:o.montant,paypal:1})}`};
 const vrai=o=>`<div id="prapide"></div><p class="oupar" id="pou" hidden><span>Ou payer autrement</span></p>${/^pk_test/.test(o.cle)?'<p class="note">Mode test : utilise la carte 4242 4242 4242 4242, une date future et le code 123. Rien n\'est débité.</p>':''}
- <h2>Coordonnées</h2><div id="pmail"></div><h2>Moyen de paiement</h2><div id="pcarte"></div><span class="attente" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${PIED({montant:o.montant,paypal:o.moyens?.includes('paypal')})}`;
+ <h2>Coordonnées</h2><div id="pmail"></div>${ICI}<h2>Moyen de paiement</h2><div id="pcarte"></div><span class="attente" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>${PIED({montant:o.montant,paypal:o.moyens?.includes('paypal')})}`;
 
 const occupe=(b,oui,t)=>{b.classList.toggle('tourne',oui);b.disabled=oui;b.firstElementChild.textContent=t};
 async function formulaire(o,moi){const f=$('#pform'),err=$('#perr'),ok=$('#pok');let va=0;

@@ -1,4 +1,4 @@
-// Page « Mes achats » : après le paiement, les vidéos à télécharger et le certificat de propriétaire unique.
+// Page « Mes achats » : après le paiement, l'envoi des vidéos par e-mail et le certificat de propriétaire unique.
 {
 const S=window.SITE,{esc,ty,eur,pl,ico}=S,$=q=>document.querySelector(q);
 const T=ico('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',20,2.8),jour=d=>new Date(d||Date.now()).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
@@ -32,8 +32,8 @@ async function certificat(can,c,a,nom){const s=S.NO[a.i],x=can.getContext('2d'),
 
 // ——— Page ———
 const telecharge=(u,t,x='')=>`<a class="btn ${x}" href="${esc(u)}" target="_blank" rel="noopener">${T}${t}</a>`;
-function article(a,i,c){const s=S.NO[a.i],l=a.f==='long',d=c.mode==='demo';return`<article class="mien ${a.f}" style="--i:${i}"><div class="sort">${s?S.cv(s,{t:0}):''}<span class="tampon">À toi</span></div><div><h2>${ty(a.t)}</h2><p class="ac">${s?ty(s.a):''}</p></div><div class="tel">${a.lien?telecharge(a.lien,l?'Télécharger ma vidéo':'Télécharger mes vidéos'):d?`<button class="btn" data-exemple>${T}${l?'Télécharger ma vidéo':'Télécharger mes vidéos'}</button>`:`<p class="exc">Tes vidéos arrivent sur cette page. ${S.CFG.contact?`Une question ? Écris à ${esc(S.CFG.contact)}.`:''}</p>`}${a.kit?a.lien_kit?telecharge(a.lien_kit,'Le kit de publication','b2'):d?`<button class="btn b2" data-exemple>${T}Le kit de publication</button>`:'':''}</div></article>`}
-async function montre(c,M){const n=c.articles.length;M.innerHTML=`<header class="tete"><h1>${n>1?'Elles sont':'Elle est'} à toi, et à personne d'autre</h1><p>Commande ${num(c)} du ${jour(c.date)}, ${eur(c.montant)}. ${c.mode==='demo'?'Ceci est un aperçu, rien n\'a été débité.':c.mode==='test'?'Paiement de test, rien n\'a été débité.':'Garde le lien de cette page, il ouvre tes téléchargements.'}</p></header>
+function article(a,i,c){const s=S.NO[a.i],l=a.f==='long';return`<article class="mien ${a.f}" style="--i:${i}"><div class="sort">${s?S.cv(s,{t:0}):''}<span class="tampon">À toi</span></div><div><h2>${ty(a.t)}</h2><p class="ac">${s?ty(s.a):''}</p></div><div class="tel">${a.lien?telecharge(a.lien,l?'Télécharger ma vidéo':'Télécharger mes vidéos'):`<p class="exc">${l?'Ta vidéo arrive':`Tes ${s?s.e+' ':''}vidéos arrivent`} par e-mail${a.kit&&!a.lien_kit?', avec le kit de publication':''}.</p>`}${a.kit&&a.lien_kit?telecharge(a.lien_kit,'Le kit de publication','b2'):''}</div></article>`}
+async function montre(c,M){const n=c.articles.length;M.innerHTML=`<header class="tete"><h1>${n>1?'Elles sont':'Elle est'} à toi, et à personne d'autre</h1><p>Commande ${num(c)} du ${jour(c.date)}, ${eur(c.montant)}. ${c.mode==='demo'?'Ceci est un aperçu, rien n\'a été débité.':c.mode==='test'?'Paiement de test, rien n\'a été débité.':''}</p>${c.articles.every(a=>a.lien)?'':`<p>Nous envoyons tout à <b>${esc(c.email||'ton adresse e-mail')}</b>${S.CFG.delai?`, sous ${S.CFG.delai}`:''}. Regarde aussi dans tes courriers indésirables.${S.CFG.contact?` Une question ? Écris à ${esc(S.CFG.contact)}.`:''}</p>`}<p>Garde le lien de cette page pour retrouver ton certificat.</p></header>
  <div class="miens">${c.articles.map((a,i)=>article(a,i,c)).join('')}</div>
  <section class="certif"><div><h2>Ton certificat</h2><p>Écris ton nom ou celui de ta chaîne. Il apparaît tout de suite sur le certificat.</p><label>Nom du propriétaire<input id="cnom" maxlength="40" autocomplete="name" value="${esc(S.lire('nom',''))}" placeholder="Ta chaîne ou ton nom"></label>${n>1?`<label>Histoire<select id="cqui">${c.articles.map((a,i)=>`<option value="${i}">${esc(a.t)}</option>`).join('')}</select></label>`:''}<button class="btn" id="ctel">${T}Enregistrer le certificat</button></div><canvas id="ccan" width="1800" height="1200" role="img" aria-label="Certificat de propriétaire unique"></canvas></section>`;
  const can=$('#ccan'),art=()=>c.articles[+($('#cqui')?.value||0)],nom=()=>$('#cnom').value.trim()||'Ton nom ici';let td,seq=0;
@@ -44,7 +44,6 @@ async function montre(c,M){const n=c.articles.length;M.innerHTML=`<header class=
   // sur téléphone, le partage permet d'enregistrer dans les photos
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2e4)},'image/png')};
- M.onclick=e=>{if(e.target.closest('[data-exemple]'))S.dit('Aperçu : tes vraies vidéos se téléchargeront ici')};
  trace()}
 function fete(){if(S.calme)return;const t=$('.miens .sort');if(!t)return;setTimeout(()=>{const r=t.getBoundingClientRect(),L=S.couche();S.eclats(L,r.left+r.width/2,r.top+r.height/2,34,260);setTimeout(()=>L.remove(),1500)},900)}
 const message=(M,t,p,b)=>M.innerHTML=`<header class="tete"><h1>${t}</h1><p>${p}</p><p style="margin-top:26px">${b}</p></header>`;
