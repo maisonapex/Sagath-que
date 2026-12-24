@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SITE, monte } from './aide.mjs';
-import { PRIX, prix } from '../supabase/functions/sagath7que/ventes.js';
+import { LOTS, PRIX, prix } from '../supabase/functions/sagath7que/ventes.js';
 
 const P = (f, e = 40) => prix({ f, e });
 const refus = (code) => (e) => e.code === code;
@@ -31,13 +31,14 @@ test('le message de Stripe confirme aussi, même reçu deux fois', async () => {
 test('le prix suit le nombre d\'épisodes, et le site affiche la même grille que le paiement', async () => {
   const lis = (f) => readFileSync(new URL('../site/' + f, import.meta.url), 'utf8'), app = lis('app.js');
   assert.deepEqual(new Function('return ' + /PRIX=(\{.*?\]\]\})/.exec(app)[1])(), PRIX);
+  assert.deepEqual(JSON.parse(/LOTS=(\[\[.*?\]\])/.exec(app)[1]), LOTS);
   assert.deepEqual([30, 39, 40, 49, 50, 59, 60, 74].map((e) => P('short', e)), [790, 790, 990, 990, 1190, 1190, 1390, 1390]);
   for (const s of JSON.parse(lis('histoires.json'))) assert.equal(prix(s) % 100, 90, s.t);
 });
-test('15 % de remise dès 10 histoires, kits offerts compris', async () => {
-  const cat = new Map(Array.from({ length: 12 }, (_, k) => [k + 1, { i: k + 1, f: 'short', t: 'H' + k, e: 40 }]));
+test('kits offerts dès 5 histoires, puis 10 % de remise dès 10 et 15 % dès 15', async () => {
+  const cat = new Map(Array.from({ length: 20 }, (_, k) => [k + 1, { i: k + 1, f: 'short', t: 'H' + k, e: 40 }]));
   const lot = (n) => ({ articles: Array.from({ length: n }, (_, k) => ({ i: k + 1, kit: true })) });
-  for (const [n, total] of [[9, 9 * 990], [10, 10 * 841], [12, 12 * 841]]) {
+  for (const [n, total] of [[4, 4 * 1480], [5, 5 * 990], [9, 9 * 990], [10, 10 * 891], [14, 14 * 891], [15, 15 * 841], [20, 20 * 841]]) {
     const { S, achete } = await monte({ cat });
     await achete([], lot(n)); assert.equal(S.get('cs_1').amount_total, total);
   }
