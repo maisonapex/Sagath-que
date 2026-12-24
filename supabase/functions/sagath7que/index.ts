@@ -7,13 +7,16 @@ const SITE = "https://sagath7que.netlify.app";
 const SITES = [SITE];
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
 const cleBase = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
-// Les clés sont reconnues à leur début (sk_ ou pk_), même collées l'une à la place de l'autre. Elles doivent être du même mode, test ou réel.
-const cles = ["SAGATH7QUE_STRIPE_KEY", "SAGATH7QUE_STRIPE_PUBLIC"].map((n) => Deno.env.get(n)?.trim() ?? "");
-const cleStripe = cles.find((c) => /^(sk|rk)_/.test(c)), clePublique = cles.find((c) => c.startsWith("pk_"));
-const relie = cleStripe && clePublique && cleStripe.includes("_live_") === clePublique.includes("_live_");
-if (!relie) console.warn("Stripe pas relié. Clés :", cles.map((c) => c.slice(0, 3) || "absente").join(", "), "| noms trouvés :", Object.keys(Deno.env.toObject()).filter((n) => /stripe|saga/i.test(n)).join(", ") || "aucun");
-
 const db = creeBase(URL_BASE, cleBase);
+
+// Les clés sont reconnues à leur début (sk_ ou pk_), même collées l'une à la place de l'autre. Elles doivent être du même mode, test ou réel.
+// La clé publique n'est pas un secret : elle peut aussi être dans saga_reglages, sous le nom « cle_publique ».
+const cles = ["SAGATH7QUE_STRIPE_KEY", "SAGATH7QUE_STRIPE_PUBLIC"].map((n) => Deno.env.get(n)?.trim() ?? "");
+cles.push((await db.reglage("cle_publique").catch(() => null))?.trim() ?? "");
+const reel = (c: string) => c.includes("_live_");
+const cleStripe = cles.find((c) => /^(sk|rk)_/.test(c)), clePublique = cleStripe && cles.find((c) => c.startsWith("pk_") && reel(c) === reel(cleStripe));
+const relie = !!cleStripe && !!clePublique;
+if (!relie) console.warn("Stripe pas relié. Clés :", cles.map((c) => /^[a-z]{2}_(live|test)_/.exec(c)?.[0] ?? (c ? "autre" : "absente")).join(", "));
 
 // Le catalogue fait foi pour les titres et les prix. Il vient du site, sinon du dépôt, sinon de la dernière copie gardée en base.
 type Histoire = { i: number; t: string; f: string; e: number; v?: number };
