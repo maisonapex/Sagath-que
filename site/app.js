@@ -253,8 +253,8 @@ const barre=()=>$('#barre').classList.toggle('bas',scrollY>20);addEventListener(
 // ——— Ouverture (intro.js), jouée quand on arrive sur l'accueil ———
 const P=$('#portes');
 if(NOEL){$('#barre').insertAdjacentHTML('beforebegin',`<a id="noel" href="#tarifs"><span>Pour Noël, tout le site est à petit prix</span></a>`);
- P.setAttribute('aria-label',`Entrer dans Sagath7que. Pour Noël, tout le site est à petit prix.`);
- P.insertAdjacentHTML('beforeend',`<span class="neige">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37+11)%100}%;--d:${7+i*13%8}s;--r:${-(i*29%15)}s;--x:${(i*17%9-4)*9}px;--s:${3+i*7%5}px"></i>`).join('')}</span>${guirlande(10)}<span class="offre"><span class="etq"><b>Pour Noël, tout le site est à petit prix</b><span>Shorts dès ${eur(PRIX.short.at(-1)[1])}<br>Vidéos longues à ${eur(PRIX.long)}</span><span class="lot"><em class="moins"><i>Jusqu'à</i> ${moins(...lot(N15))}</em>dès ${N15} histoires, kits compris</span></span></span>`)}
+ P.setAttribute('aria-label',`Entrer dans Sagath7que. Pour Noël, tout le site est à petit prix. ${CADEAU} histoires : kits offerts. ${N10} histoires : ${R10} % de réduction. ${N15} histoires : ${R15} % de réduction.`);
+ P.insertAdjacentHTML('beforeend',`<span class="neige">${Array.from({length:26},(_,i)=>`<i style="left:${(i*37+11)%100}%;--d:${7+i*13%8}s;--r:${-(i*29%15)}s;--x:${(i*17%9-4)*9}px;--s:${3+i*7%5}px"></i>`).join('')}</span>${guirlande(10)}<span class="offre"><span class="etq"><b>Pour Noël, tout le site est à petit prix</b><span>Shorts dès ${eur(PRIX.short.at(-1)[1])}<br>Vidéos longues à ${eur(PRIX.long)}</span><span class="marches">${[[CADEAU,'Kits offerts'],[N10,`−${R10}&nbsp;%`],[N15,`−${R15}&nbsp;%`]].map(([n,d])=>`<span>${n} histoires<em>${d}</em></span>`).join('')}</span></span></span>`)}
 if(location.hash||location.search)P.remove();
 else{document.documentElement.classList.add('js','avant');P.classList.add('on');
  ouverture({boite:P,calme,pret(){},cartes:()=>$$('.livres a'),arrive(){document.body.classList.add('entree')},
