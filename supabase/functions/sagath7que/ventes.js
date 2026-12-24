@@ -1,7 +1,11 @@
 // Règles de vente de Sagath7que. Ce fichier ne connaît ni Supabase ni Stripe : on lui donne db, stripe et le catalogue.
 // En centimes. Un Short coûte selon son nombre d'épisodes : [à partir de, prix]. La même grille est dans site/app.js.
-export const PRIX = { long: 1990, short: [[60, 1390], [50, 1190], [40, 990], [0, 790]] }, KIT = 490, CADEAU = 5, MAX = 20;
-export const prix = (s) => s.f === "long" ? PRIX.long : PRIX.short.find(([e]) => s.e >= e)[1];
+// PRIX : prix de Noël. APRES : prix qui prennent la suite tout seuls à la date FIN.
+export const PRIX = { long: 1990, kit: 490, short: [[60, 1390], [50, 1190], [40, 990], [0, 790]] };
+export const APRES = { long: 4990, kit: 1290, short: [[60, 3490], [50, 2990], [40, 2490], [0, 1990]] };
+export const FIN = Date.parse("2027-01-07T00:00:00+01:00"), CADEAU = 5, LOT = 10, REMISE = 15, MAX = 20;
+export const grille = (t) => t < FIN ? PRIX : APRES;
+export const prix = (s, g) => s.f === "long" ? g.long : g.short.find(([e]) => s.e >= e)[1];
 const MINUTES = 31, GRACE = 10, ESSAIS = 6; // Stripe refuse une page de paiement de moins de 30 minutes
 const TYPES = { short: "Histoire Short", long: "Vidéo longue" };
 
@@ -49,8 +53,11 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, parMail = false, 
 
     const offert = lignes.length >= CADEAU;
     const kits = offert ? 0 : lignes.filter((l) => l.kit).length;
-    const montant = lignes.reduce((t, l) => t + prix(l.s), 0) + kits * KIT;
-    const articles = lignes.map((l) => ({ i: l.s.i, t: l.s.t, f: l.s.f, kit: offert || l.kit, prix: prix(l.s) }));
+    const g = grille(maintenant()), lot = lignes.length >= LOT;
+    // la remise se calcule histoire par histoire, arrondie en faveur du client
+    const net = (s) => lot ? Math.floor(prix(s, g) * (100 - REMISE) / 100) : prix(s, g);
+    const montant = lignes.reduce((t, l) => t + net(l.s), 0) + kits * g.kit;
+    const articles = lignes.map((l) => ({ i: l.s.i, t: l.s.t, f: l.s.f, kit: offert || l.kit, prix: net(l.s) }));
     const c = await db.nouvelle({ articles, montant, mode, empreinte });
     const fin = Math.floor(maintenant() / 1000) + MINUTES * 60;
     const pris = await db.reserver(ids, c.id, new Date((fin + GRACE * 60) * 1000));
@@ -67,11 +74,11 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, parMail = false, 
           ...lignes.map((l) => ({
             quantity: 1,
             price_data: {
-              currency: "eur", unit_amount: prix(l.s),
-              product_data: { name: l.s.t.slice(0, 240), description: `${TYPES[l.s.f]}, ${l.s.f === "short" ? l.s.e + " épisodes" : "environ 50 minutes"}, exemplaire unique${offert ? ", kit de publication offert" : ""}` },
+              currency: "eur", unit_amount: net(l.s),
+              product_data: { name: l.s.t.slice(0, 240), description: `${TYPES[l.s.f]}, ${l.s.f === "short" ? l.s.e + " épisodes" : "environ 50 minutes"}, exemplaire unique${offert ? ", kit de publication offert" : ""}${lot ? `, remise de ${REMISE} % incluse` : ""}` },
             },
           })),
-          ...(kits ? [{ quantity: kits, price_data: { currency: "eur", unit_amount: KIT, product_data: { name: "Kit de publication", description: "Titres, descriptions, hashtags et couvertures" } } }] : []),
+          ...(kits ? [{ quantity: kits, price_data: { currency: "eur", unit_amount: g.kit, product_data: { name: "Kit de publication", description: "Titres, descriptions, hashtags et couvertures" } } }] : []),
         ],
       });
       await db.session(c.id, p.id);
