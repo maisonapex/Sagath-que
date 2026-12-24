@@ -1,0 +1,41 @@
+// npm run essai : le site complet sur ton ordinateur, avec un faux formulaire Stripe. Rien n'est débité, rien n'est envoyé.
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Refus } from '../supabase/functions/sagath7que/ventes.js';
+import { monte } from './aide.mjs';
+
+const PORT = +process.env.PORT || 8100, site = `http://127.0.0.1:${PORT}`, racine = process.env.SITE_DIR || fileURLToPath(new URL('../site/', import.meta.url));
+const cat = new Map(JSON.parse(await readFile(join(racine, 'histoires.json'))).map((s) => [s.i, s]));
+const { v, S, paie, q } = await monte({ mode: process.env.MODE || 'test', site, cat });
+for (const i of (process.env.PRETES || '18,145,17').split(',')) await q('insert into saga_fichiers(i,lien,lien_kit) values($1,$2,$3)', [+i, `https://exemple.fr/videos-${i}`, `https://exemple.fr/kit-${i}`]);
+// la même protection que sur le vrai site
+const csp = (await readFile(new URL('../netlify.toml', import.meta.url), 'utf8')).match(/Content-Security-Policy = "(.*)"/)[1];
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2' };
+const corps = async (r) => { let t = ''; for await (const c of r) t += c; return JSON.parse(t || '{}'); };
+
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, site), rend = (d, s = 200, t = 'application/json') => { res.writeHead(s, { 'content-security-policy': csp, 'content-type': t + (/text|json/.test(t) ? '; charset=utf-8' : '') }); res.end(typeof d === 'string' || Buffer.isBuffer(d) ? d : JSON.stringify(d)); };
+  try {
+    if (u.pathname === '/config.js') return rend(`window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'/api',stripe:'/faux-stripe.js',contact:'',mediateur:''};`, 200, 'text/javascript');
+    if (u.pathname === '/api/etat') return rend(await v.etat());
+    if (u.pathname === '/api/commande') return rend(await v.commande(u.searchParams.get('jeton')));
+    if (u.pathname === '/api/achat') return rend(await v.achat(await corps(req), 'local'));
+    if (u.pathname === '/api/annuler') return rend(await v.annuler((await corps(req)).jeton));
+    if (u.pathname === '/faux-stripe.js') return rend(await readFile(new URL('./faux-stripe.js', import.meta.url), 'utf8'), 200, 'text/javascript');
+    if (u.pathname === '/faux-session') {
+      const s = S.get(u.searchParams.get('id'));
+      if (!s || s.status !== 'open') return rend({ erreur: 'Session expirée' }, 404);
+      if (req.method === 'POST') paie(s.id);
+      return rend({ total: s.amount_total, retour: s.p.return_url });
+    }
+    const f = normalize(join(racine, u.pathname === '/' ? 'index.html' : decodeURIComponent(u.pathname)));
+    if (!f.startsWith(normalize(racine))) return rend('', 403, 'text/plain');
+    rend(await readFile(f), 200, TYPES[extname(f)] || 'application/octet-stream');
+  } catch (e) {
+    if (e instanceof Refus) return rend(e.corps, e.code);
+    if (e.code !== 'ENOENT') console.error(e);
+    rend('Introuvable', e.code === 'ENOENT' ? 404 : 500, 'text/plain');
+  }
+}).listen(PORT, '127.0.0.1', () => console.log(`Ouvre ${site}`));

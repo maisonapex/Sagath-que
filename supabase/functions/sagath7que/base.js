@@ -1,0 +1,30 @@
+// Accès aux tables saga_ par l'API de Supabase, avec la clé de service (jamais envoyée au site).
+export function creeBase(url, cle) {
+  const appel = async (methode, chemin, corps, prefer) => {
+    const r = await fetch(`${url}/rest/v1/${chemin}`, {
+      method: methode,
+      headers: { apikey: cle, authorization: `Bearer ${cle}`, "content-type": "application/json", ...(prefer ? { prefer } : {}) },
+      body: corps === undefined ? undefined : JSON.stringify(corps),
+    });
+    const t = await r.text();
+    if (!r.ok) throw new Error(`base ${r.status} ${t.slice(0, 200)}`);
+    return t ? JSON.parse(t) : null;
+  };
+  const un = async (filtre) => (await appel("GET", `saga_commandes?${filtre}&limit=1`))[0] ?? null;
+  return {
+    unites: () => appel("GET", "saga_unites?select=i,statut,jusqua"),
+    fichiers: (ids) => appel("GET", `saga_fichiers?select=i,lien,lien_kit${ids ? `&i=in.(${ids.join(",")})` : ""}`),
+    nouvelle: async (c) => (await appel("POST", "saga_commandes", c, "return=representation"))[0],
+    essais: async (e, depuis) => (await appel("GET", `saga_commandes?select=id&empreinte=eq.${e}&statut=in.(attente,annulee)&cree_le=gte.${depuis.toISOString()}`)).length,
+    reserver: (ids, id, jusqua) => appel("POST", "rpc/saga_reserver", { p_ids: ids, p_commande: id, p_jusqua: jusqua.toISOString() }),
+    finaliser: (id, email) => appel("POST", "rpc/saga_finaliser", { p_commande: id, p_email: email }),
+    liberer: (id) => appel("POST", "rpc/saga_liberer", { p_commande: id }),
+    session: (id, s) => appel("PATCH", `saga_commandes?id=eq.${id}`, { session_id: s }),
+    statut: (id, statut) => appel("PATCH", `saga_commandes?id=eq.${id}`, { statut }),
+    parId: (id) => un(`id=eq.${id}`),
+    parJeton: (j) => un(`jeton=eq.${j}`),
+    parSession: (s) => un(`session_id=eq.${s}`),
+    reglage: async (c) => (await appel("GET", `saga_reglages?cle=eq.${c}`))[0]?.valeur ?? null,
+    regler: (cle2, valeur) => appel("POST", "saga_reglages", { cle: cle2, valeur }, "resolution=merge-duplicates"),
+  };
+}

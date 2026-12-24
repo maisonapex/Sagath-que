@@ -1,0 +1,33 @@
+# Sagath7que
+
+Boutique d'histoires vidéo vendues une seule fois chacune.
+
+- `site/` : le site, servi tel quel par Netlify (réglages dans `netlify.toml`). Adresse prévue : https://sagath7que.netlify.app
+- `supabase/migrations/` : la base des ventes (tables `saga_…`). La clé primaire de `saga_unites` empêche deux acheteurs pour la même histoire.
+- `supabase/functions/sagath7que/` : les ventes. Elle calcule les prix, réserve, ouvre le paiement Stripe, vérifie le paiement et donne les liens.
+- `tests/` : essais avec une vraie base Postgres en mémoire et un faux Stripe.
+
+## Essayer sur son ordinateur
+
+```
+npm install
+npm test        # les règles de vente
+npm run essai   # le site complet avec un faux formulaire Stripe, sur http://127.0.0.1:8100
+```
+
+## Comment se passe une vente
+
+1. L'acheteur passe au paiement : ses histoires sont réservées 31 minutes, avec 10 minutes de marge.
+2. Il paie dans le formulaire de Stripe, affiché sur la page « Paiement » du site (`site/paiement.js`). Sa carte part directement chez Stripe, le site ne la voit jamais. L'argent arrive sur le compte Stripe du vendeur.
+3. Stripe prévient la fonction, qui redemande à Stripe si la commande est vraiment payée.
+4. Les histoires passent en « Plus disponible » pour tout le monde. L'acheteur trouve ses liens et son certificat sur sa page d'achat.
+5. Si une histoire a été prise entre-temps, il est remboursé automatiquement.
+
+## Réglages
+
+- Clés Stripe : deux secrets de la fonction Supabase, du même mode. `SAGATH7QUE_STRIPE_KEY` = clé secrète (`sk_…`), jamais dans ce dépôt. `SAGATH7QUE_STRIPE_PUBLIC` = clé publique (`pk_…`). Une clé `sk_test_` ouvre le mode test, une clé `sk_live_` ouvre les vraies ventes.
+- La version de `stripe.js` (`endive`, dans `site/paiement.js`) va avec la version d'API de `stripe.js` de la fonction (`2026-12-16.endive`) : changer les deux ensemble.
+- En vraies ventes, une histoire ne s'achète que si son lien de téléchargement est dans la table `saga_fichiers` (`i` = numéro de l'histoire, `lien`, `lien_kit`). Sinon le site affiche « Bientôt en vente ».
+- Avant de passer en vraies ventes, vider les achats de test : `delete from saga_unites; delete from saga_commandes where mode = 'test';`
+- Vendeur (nom, SIRET, adresse), e-mail de contact et médiateur : `site/config.js`, à remplir avant l'ouverture au public.
+- Couvertures : `site/couvertures/<numéro>.webp`. Une histoire sans couverture n'est pas dans `site/histoires.json`.
