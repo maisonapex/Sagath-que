@@ -66,6 +66,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
       // ui_mode « elements » : le formulaire de paiement s'affiche dans notre page, la carte va directement à Stripe
       const p = await stripe.session({
         mode: "payment", ui_mode: "elements", expires_at: fin, client_reference_id: c.id,
+        customer_creation: "always", // chaque acheteur apparaît dans les clients de Stripe
         return_url: page,
         metadata: { commande: c.id, site: "sagath7que" },
         payment_intent_data: { description: `Sagath7que, commande ${c.numero} : ${articles.map((a) => a.t + (a.kit ? " (avec kit)" : "")).join(", ").slice(0, 600)}. Ta page d'achat : ${page}`, metadata: { commande: c.id, site: "sagath7que" } },

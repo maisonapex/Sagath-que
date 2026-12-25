@@ -12,6 +12,7 @@ test('un achat complet : réservée, payée, vendue pour toujours', async () => 
   const { v, achete, paie, S, q } = await monte();
   const { jeton } = await achete([1, 4], { articles: [{ i: 1, kit: true }, { i: 4 }] });
   assert.equal(S.get('cs_1').amount_total, P('short') + P('long') + PRIX.kit);
+  assert.equal(S.get('cs_1').p.customer_creation, 'always');
   assert.deepEqual((await v.etat()).reservees.sort(), [1, 4]);
   await assert.rejects(achete([1], {}, 'autre'), (e) => e.code === 409 && e.corps.pris[0] === 1);
   assert.equal((await v.commande(jeton)).statut, 'attente');
