@@ -33,6 +33,7 @@ export function creeStripe(cle, clePublique, base = "https://api.stripe.com/v1")
       }
     },
     lire: (id) => appel("GET", `/checkout/sessions/${id}`),
+    paiement: (id) => appel("GET", `/payment_intents/${id}`),
     expirer: (id) => appel("POST", `/checkout/sessions/${id}/expire`),
     rembourser: (pi, commande) => appel("POST", "/refunds", { payment_intent: pi, metadata: { commande } }, `saga-remb-${commande}`),
     // Fait une seule fois par mode et par adresse : Stripe prévient cette fonction, et le site a le droit d'afficher Apple Pay et Google Pay.

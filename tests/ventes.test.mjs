@@ -6,6 +6,7 @@ import { SITE, monte } from './aide.mjs';
 import { LOTS, PRIX, prix } from '../supabase/functions/sagath7que/ventes.js';
 
 const P = (f, e = 15) => prix({ f, e });
+const DEPASSE = "update saga_unites set jusqua=now()-interval '1 second' where statut='reservee'";
 const refus = (code) => (e) => e.code === code;
 
 test('un achat complet : réservée, payée, vendue pour toujours', async () => {
@@ -72,14 +73,53 @@ test('une réservation oubliée redevient libre', async () => {
   assert.deepEqual((await v.etat()).reservees, []);
   await achete([1], {}, 'autre');
 });
-test('payé trop tard et déjà pris : remboursé', async () => {
-  const { achete, q, v, paie, stripe } = await monte();
-  const a = await achete([1]); await q("update saga_unites set jusqua=now()-interval '1 minute'");
-  const b = await achete([1], {}, 'autre'); paie('cs_2'); await v.commande(b.jeton);
+test('payé alors que l\'histoire est à quelqu\'un d\'autre : remboursé', async () => {
+  const { v, achete, q, paie, stripe } = await monte(); // ne devrait plus arriver : dernier filet
+  const a = await achete([1]); await achete([2], {}, 'b');
+  await q("update saga_unites set statut='vendue', jusqua=null, commande=(select commande from saga_unites where i=2) where i=1");
   paie('cs_1');
   assert.equal((await v.commande(a.jeton)).statut, 'remboursee');
   assert.deepEqual(stripe.remb, ['pi_cs_1']);
-  assert.equal((await v.commande(b.jeton)).statut, 'payee');
+});
+test('la réservation dure 5 minutes, et tout le monde voit le temps qui reste', async () => {
+  const { v, achete, q } = await monte();
+  const { reste, fin } = await achete([1]);
+  assert.ok(reste > 295 && reste <= 300); assert.ok(Math.abs(fin - Date.now() - 3e5) < 5e3);
+  const { delais } = await v.etat(), direct = (await q('select saga_direct() r'))[0].r;
+  assert.ok(delais[1] > 290 && Math.abs(direct.delais[1] - delais[1]) <= 1);
+  assert.deepEqual(direct.vendues, []); assert.deepEqual(direct.pretes, []);
+  await assert.rejects(achete([1], {}, 'autre'), refus(409));
+});
+test('après 5 minutes, la personne suivante passe et l\'ancienne page ne peut plus encaisser', async () => {
+  const { v, achete, S, q } = await monte();
+  const a = await achete([1, 2]); await achete([3], {}, 'c'); await q(DEPASSE);
+  await achete([1], {}, 'b');
+  assert.equal(S.get('cs_1').status, 'expired'); assert.equal((await v.commande(a.jeton)).statut, 'annulee');
+  assert.deepEqual((await v.etat()).reservees, [1]);
+  await achete([3], {}, 'd'); assert.equal(S.get('cs_2').status, 'expired');
+});
+test('payée juste avant la fin : l\'histoire reste à son acheteur', async () => {
+  const { v, achete, paie, q, stripe, S } = await monte();
+  const a = await achete([1]); paie('cs_1'); await q(DEPASSE);
+  await assert.rejects(achete([1], {}, 'b'), refus(409));
+  assert.equal((await v.commande(a.jeton)).statut, 'payee');
+  const c = await achete([2]); await q(DEPASSE);
+  const lire = stripe.lire; let n = 0; stripe.lire = async (id) => { const s = { ...await lire(id) }; if (++n === 2) paie('cs_2'); return s; }; // elle paie pendant qu'on ferme sa page
+  await assert.rejects(achete([2], {}, 'b'), refus(409));
+  assert.equal((await v.commande(c.jeton)).statut, 'payee'); assert.equal(S.get('cs_2').status, 'complete'); assert.deepEqual(stripe.remb, []);
+});
+test('la banque est en train de valider : 2 minutes de plus, une seule fois', async () => {
+  const { v, achete, q, S, stripe } = await monte();
+  await achete([1]); S.get('cs_1').payment_intent = 'pi_1'; stripe.banque = 'requires_action'; await q(DEPASSE);
+  await assert.rejects(achete([1], {}, 'b'), refus(409));
+  const { delais } = await v.etat(); assert.ok(delais[1] > 400 && delais[1] <= 420); // 7 minutes depuis le début
+  await q("update saga_commandes set cree_le=now()-interval '8 minutes'"); await q(DEPASSE);
+  await achete([1], {}, 'b'); assert.equal(S.get('cs_1').status, 'expired');
+});
+test('Stripe ne répond pas : l\'histoire attend, elle n\'est pas vendue deux fois', async () => {
+  const { achete, q, stripe } = await monte();
+  await achete([1]); await q(DEPASSE); stripe.lire = async () => { throw new Error('panne'); };
+  await assert.rejects(achete([1], {}, 'b'), refus(409));
 });
 test('kits offerts dès 5 histoires', async () => {
   const { S, achete } = await monte();

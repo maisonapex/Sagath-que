@@ -5,7 +5,11 @@ export const CADEAU = 5, MAX = 20;
 // Remise sur le total : [à partir de, pour cent].
 export const LOTS = [[15, 15], [10, 10]];
 export const prix = (s) => s.f === "long" ? PRIX.long : PRIX.short.find(([e]) => s.e >= e)[1];
-const MINUTES = 31, GRACE = 10, ESSAIS = 6; // Stripe refuse une page de paiement de moins de 30 minutes
+// Chaque acheteur a 5 minutes pour payer, puis les histoires passent à la personne suivante.
+// Si sa banque est en train de valider le paiement à ce moment-là, il a 2 minutes de plus, une seule fois.
+export const MINUTES = 5;
+const BANQUE = 2, ESSAIS = 6;
+const PAGE = 31; // Stripe refuse une page de paiement de moins de 30 minutes : c'est « ferme » qui l'arrête plus tôt
 const TYPES = { short: "Histoire Short", long: "Vidéo longue" };
 
 export class Refus extends Error {
@@ -19,13 +23,16 @@ const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
   const mode = stripe?.mode ?? null, aVendre = async () => mode === "live" ? db.pretes() : null;
 
+  const reste = (jusqua) => Math.ceil((new Date(jusqua) - maintenant()) / 1000); // en secondes
+
   async function etat() {
     const [unites, pretes] = await Promise.all([db.unites(), aVendre()]);
-    const t = maintenant();
+    const reservees = unites.filter((u) => u.statut === "reservee" && reste(u.jusqua) > 0);
     return {
       ouvert: !!stripe, mode,
       vendues: unites.filter((u) => u.statut === "vendue").map((u) => u.i),
-      reservees: unites.filter((u) => u.statut === "reservee" && new Date(u.jusqua) > t).map((u) => u.i),
+      reservees: reservees.map((u) => u.i),
+      delais: Object.fromEntries(reservees.map((u) => [u.i, reste(u.jusqua)])),
       pretes,
     };
   }
@@ -57,15 +64,16 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     const net = (s) => Math.floor(prix(s) * (100 - taux) / 100);
     const montant = lignes.reduce((t, l) => t + net(l.s), 0) + kits * PRIX.kit;
     const articles = lignes.map((l) => ({ i: l.s.i, t: l.s.t, f: l.s.f, kit: offert || l.kit, prix: net(l.s) }));
+    await cede(ids);
     const c = await db.nouvelle({ articles, montant, mode, empreinte });
-    const fin = Math.floor(maintenant() / 1000) + MINUTES * 60;
-    const pris = await db.reserver(ids, c.id, new Date((fin + GRACE * 60) * 1000));
+    const debut = maintenant(), fin = new Date(debut + MINUTES * 6e4);
+    const pris = await db.reserver(ids, c.id, fin);
     if (pris.length) { await db.liberer(c.id); refuse(409, "Une histoire vient d'être prise.", { pris }); }
     try {
       const page = `${site}/?commande=${c.jeton}#merci`;
       // ui_mode « elements » : le formulaire de paiement s'affiche dans notre page, la carte va directement à Stripe
       const p = await stripe.session({
-        mode: "payment", ui_mode: "elements", expires_at: fin, client_reference_id: c.id,
+        mode: "payment", ui_mode: "elements", expires_at: Math.floor(debut / 1000) + PAGE * 60, client_reference_id: c.id,
         customer_creation: "always", // chaque acheteur apparaît dans les clients de Stripe
         return_url: page,
         metadata: { commande: c.id, site: "sagath7que" },
@@ -83,7 +91,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
       });
       await db.session(c.id, p.id);
       enFond(stripe.prepare?.(`${urlApi}/stripe`, new URL(site).hostname, db).catch((e) => console.error("réglage", e.message)));
-      return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: fin * 1000, montant, moyens: p.payment_method_types ?? ["card"] };
+      return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: +fin, reste: reste(fin), montant, moyens: p.payment_method_types ?? ["card"] };
     } catch (e) {
       await db.liberer(c.id);
       console.error("stripe", e.message);
@@ -116,13 +124,40 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
   async function annuler(jeton) {
     const c = vraiJeton(jeton) && await db.parJeton(jeton);
     if (!c || c.statut !== "attente") return { ok: true, statut: c?.statut };
+    return { ok: true, statut: await ferme(c) };
+  }
+
+  // Ferme la page de paiement chez Stripe, puis rend les histoires. Dans cet ordre, deux personnes ne peuvent pas payer la même.
+  async function ferme(c) {
     if (c.session_id && stripe && c.mode === mode) {
-      const p = await stripe.lire(c.session_id);
-      if (p.status === "complete") return { ok: true, statut: (await verifie(c)).statut };
-      if (p.status === "open") await stripe.expirer(c.session_id);
+      let p = await stripe.lire(c.session_id);
+      if (p.status === "open") {
+        try { await stripe.expirer(c.session_id); } catch (e) { // payée à cet instant ?
+          p = await stripe.lire(c.session_id);
+          if (p.status === "open") throw e;
+        }
+      }
+      if (p.status === "complete") return (await verifie(c)).statut;
     }
     await db.liberer(c.id);
-    return { ok: true, statut: "annulee" };
+    return "annulee";
+  }
+
+  const enValidation = async (c) => {
+    const pi = c.session_id && (await stripe.lire(c.session_id)).payment_intent;
+    return !!pi && ["requires_action", "processing"].includes((await stripe.paiement(pi)).status);
+  };
+
+  // Les réservations terminées de ces histoires s'arrêtent, pour laisser la place à la personne suivante.
+  async function cede(ids) {
+    const finies = (await db.unites()).filter((u) => ids.includes(u.i) && u.statut === "reservee" && reste(u.jusqua) <= 0);
+    for (const id of new Set(finies.map((u) => u.commande))) {
+      try {
+        const c = await db.parId(id), limite = new Date(+new Date(c.cree_le) + (MINUTES + BANQUE) * 6e4);
+        if (c.mode === mode && reste(limite) > 0 && await enValidation(c)) await db.prolonger(id, limite);
+        else await ferme(c);
+      } catch (e) { console.error("réservation", e.message); } // elle reste prise : mieux vaut attendre que vendre deux fois
+    }
   }
 
   async function evenement(e) {

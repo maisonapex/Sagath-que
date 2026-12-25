@@ -10,7 +10,7 @@ let charge;
 const stripeJs=()=>charge??=new Promise((ok,non)=>{const s=document.createElement('script');s.src=S.CFG.stripe||'https://js.stripe.com/endive/stripe.js';s.onload=ok;s.onerror=()=>{charge=null;s.remove();non(new Error('stripe.js'))};document.head.append(s)});
 const STYLE={theme:'stripe',labels:'above',variables:{colorPrimary:'#c3123f',colorBackground:'#ffffff',colorText:'#1a1a1f',colorTextSecondary:'#5f5f6b',colorDanger:'#b3122f',fontFamily:'Figtree, system-ui, sans-serif',fontSizeBase:'16px',borderRadius:'8px',spacingUnit:'4px'},
  rules:{'.Input':{border:'1px solid #d5d5dd',boxShadow:'0 1px 2px #0000000d',padding:'12px'},'.Input:focus':{border:'1px solid #c3123f',boxShadow:'0 0 0 3px #c3123f26'},'.Label':{fontWeight:'600',fontSize:'14px'},'.AccordionItem':{border:'1px solid #d5d5dd',boxShadow:'none'}}};
-const minutes=f=>{const r=Math.max(0,Math.round((f-Date.now())/1000));return`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`};
+const minutes=S.chrono;
 let tour=0,horloge=0;
 
 function commande(o){const l=o.articles.map(a=>({...a,s:S.NO[a.i]})),k=l.filter(a=>a.kit).length,rem=S.remise(l.map(a=>a.s)),large=matchMedia('(min-width:900px)').matches;
@@ -54,7 +54,7 @@ window.PAIEMENT=()=>{const M=$('#paiement'),o=S.attente(),moi=++tour;clearInterv
  if(rien){if(o)S.rends();M.innerHTML='<header class="tete"><h1>Rien à payer pour l\'instant</h1><p>Choisis une histoire, ajoute-la au panier, puis reviens ici.</p><p style="margin-top:26px"><a class="btn" href="#tout">Voir les histoires</a></p></header>';return}
  const demo=!o.secret;M.innerHTML=`<div class="ck">${commande(o)}<form class="ckd" id="pform" novalidate><div>${demo?exemple(o):vrai(o)}</div></form></div>`;
  const f=$('#pform');$('#pann').onclick=()=>S.rends(1);
- horloge=setInterval(()=>{const d=$('#pdec');if(!d)return clearInterval(horloge);d.textContent=minutes(o.fin);if(o.fin<=Date.now()&&!f.dataset.va){clearInterval(horloge);S.rends(1,'Le temps est écoulé, tes histoires sont de nouveau en vente')}},1000);
+ horloge=setInterval(()=>{const d=$('#pdec');if(!d)return clearInterval(horloge);d.textContent=minutes(o.fin);d.classList.toggle('vite',o.fin-Date.now()<6e4);if(o.fin<=Date.now()&&!f.dataset.va){clearInterval(horloge);S.rends(1,'Le temps est écoulé, tes histoires sont de nouveau en vente')}},1000);
  if(!demo)return formulaire(o,moi);
  const ok=$('#pok');f.onchange=()=>ok.firstElementChild.textContent=f.moyen.value==='paypal'?'Continuer avec PayPal':'Payer '+eur(o.montant);
  f.onsubmit=e=>{e.preventDefault();e.stopPropagation();if(f.dataset.va)return;f.dataset.va=1;occupe(ok,true,'Paiement en cours…');setTimeout(()=>{if(moi===tour&&f.isConnected)S.fini()},S.calme?0:1300)}};

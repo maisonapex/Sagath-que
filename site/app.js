@@ -1,6 +1,6 @@
 {
 // Prix en centimes. Le serveur (ventes.js) a la même grille. NOEL à false enlève la décoration et les textes de Noël.
-const CFG=window.SAGA,NOEL=true,CADEAU=5,MINUTES=30;
+const CFG=window.SAGA,NOEL=true,CADEAU=5,MINUTES=5;
 const PRIX={long:1990,kit:490,short:[[20,1390],[17,1190],[14,990],[0,790]]};
 const prix=s=>s.f==='long'?PRIX.long:PRIX.short.find(p=>s.e>=p[0])[1];
 // Remise sur le total : [à partir de, pour cent]. Elle se calcule histoire par histoire, arrondie en faveur du client.
@@ -43,13 +43,16 @@ const nrm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),ty=t=>esc(t).replace(/ ([:?!»])/g,'\u00a0$1').replace(/« /g,'«\u00a0');
 const eur=c=>(c/100).toFixed(2).replace('.',',')+'\u00a0€',pl=(n,m)=>n+' '+m+(n>1?'s':''),nb=n=>n.toLocaleString('fr-FR');
 const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem('saga-'+k))??d}catch{return d}},ecrire=(k,v)=>{try{localStorage.setItem('saga-'+k,JSON.stringify(v))}catch{}};
-let H=[],ID={},NO={},pan=lire('panier',{}),vendu=new Set(CFG.api?[]:lire('vendus',[])),bloque=new Set(),fond='',pret=0,retour=0,prets=null,demo=null,attente=CFG.api?lire('attente',null):null;/* attente : l'achat en cours de paiement */if(attente&&!(attente.fin>Date.now()))attente=null;
+let H=[],ID={},NO={},pan=lire('panier',{}),vendu=new Set(CFG.api?[]:lire('vendus',[])),bloque=new Map(),fond='',pret=0,retour=0,prets=null,demo=null,attente=CFG.api?lire('attente',null):null;/* attente : l'achat en cours de paiement */if(attente&&!(attente.fin>Date.now()))attente=null;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const pris=s=>vendu.has(s.id)||!!s.v,reserve=s=>bloque.has(s.id)&&!attente?.articles.some(a=>a.i===s.i);
+const pris=s=>vendu.has(s.id)||!!s.v,reserve=s=>bloque.get(s.id)>Date.now()&&!attente?.articles.some(a=>a.i===s.i);
+// bloque : les histoires qu'une autre personne est en train de payer, avec l'heure où sa réservation s'arrête
+const chrono=f=>{const r=Math.max(0,Math.ceil((f-Date.now())/1000));return`${Math.floor(r/60)}:${String(r%60).padStart(2,'0')}`},temps=s=>`<b data-fin="${bloque.get(s.id)}">${chrono(bloque.get(s.id))}</b>`;
 // prets : histoires dont les vidéos sont prêtes à être livrées (null = toutes)
 const prete=s=>!prets||prets.has(s.i);
 const dispo=l=>l.filter(s=>!pris(s)).length,libre=n=>n?(n<4?'Plus que ':'')+nb(n)+(prets?' histoire':' disponible')+(n>1?'s':''):'Plus rien de disponible';
-const etat=s=>vendu.has(s.id)?'Plus disponible':s.v||reserve(s)?'Réservée':'';
+const etat=s=>vendu.has(s.id)?'Plus disponible':s.v?'Réservée':'';
+const tampon=s=>etat(s)?`<span class="tampon">${etat(s)}</span>`:reserve(s)?`<span class="encours"><span>En cours de réservation</span>${temps(s)}</span>`:'';
 // Les tranches de prix des Shorts, avec le plus petit et le plus grand nombre d'épisodes vraiment en ligne
 // Guirlande de Noël : n festons de 5 ampoules
 const guirlande=n=>`<span class="guir" aria-hidden="true">${Array.from({length:n},(_,k)=>`<span><svg viewBox="0 0 200 46" preserveAspectRatio="none"><path d="M0 4Q100 60 200 4" fill="none" stroke="#7d4a68" stroke-width="2"/></svg>${[.1,.3,.5,.7,.9].map((x,i)=>`<i style="left:${x*100}%;top:${4+112*x*(1-x)}px;--c:var(--${['jaune','rose','vert','bleu','violet'][(i+k*2)%5]});--r:${-((i*5+k*3)%9)/3}s"></i>`).join('')}</span>`).join('')}</span>`;
@@ -60,12 +63,12 @@ const lien=(u,c,k)=>`#${u}${c||k?'-'+(c?nrm(c):'tous'):''}${k?'-'+STY[k].u:''}`;
 
 // ——— Morceaux de page ———
 const img=(s,x='loading="lazy"')=>`<img src="${CFG.image(s)}" alt="" decoding="async" draggable="false" ${x}>`;
-const cv=(s,{h,tag='span',x='',t=1,sty=''}={})=>`<${tag} class="cv ${s.f}" ${h?`href="#h-${s.id}"`:''} style="--k:${s.k};${sty}" ${x}>${img(s)}${s.f==='long'?'<span class="du">30 min</span>':''}${t&&etat(s)?`<span class="tampon">${etat(s)}</span>`:''}</${tag}>`;
+const cv=(s,{h,tag='span',x='',t=1,sty=''}={})=>`<${tag} class="cv ${s.f}" ${t?`data-h="${s.id}"`:''} ${h?`href="#h-${s.id}"`:''} style="--k:${s.k};${sty}" ${x}>${img(s)}${s.f==='long'?'<span class="du">30 min</span>':''}${t?tampon(s):''}</${tag}>`;
 const ico=(d,n=22,w=3)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const G='<path d="M15 5l-7 7 7 7"/>',D='<path d="M9 5l7 7-7 7"/>',coche='<svg class="coche" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4 13l5.500 5.500L20 6.500"/></svg>';
 const croix=`<button class="ferme" data-ferme aria-label="Fermer">${ico('<path d="M5 5l14 14M19 5L5 19"/>',20,3.4)}</button>`;
 const dansBtn=p=>p?coche+'<span>Dans ton panier</span><span class="bref">Ajoutée</span>':'<span>Ajouter au panier</span><span class="bref">Ajouter</span>';
-const bouton=s=>{const p=s.id in pan,e=etat(s)||(prete(s)?'':'Bientôt en vente');return`<button class="aj ${p&&!e?'dans':''}" data-aj="${s.id}" ${e?'disabled':''}>${e?(s.v?'Déjà réservée':reserve(s)?'En cours d\'achat':e):dansBtn(p)}</button>`};
+const bouton=s=>{const p=s.id in pan,e=etat(s)||(reserve(s)?'<span>Réservée encore</span><span class="bref">Encore</span>'+temps(s):prete(s)?'':'Bientôt en vente');return`<button class="aj ${p&&!e?'dans':''}" data-aj="${s.id}" ${e?'disabled':''}>${e?(s.v?'Déjà réservée':e):dansBtn(p)}</button>`};
 const carte=(s,i)=>`<article class="carte ${pris(s)?'pris':''}" style="--i:${i%10}">${cv(s,{h:1,tag:'a',x:`tabindex="-1" aria-hidden="true"`})}<h3><a href="#h-${s.id}">${ty(s.t)}</a></h3><p class="ac">${ty(s.a)}</p><div class="me"><span>${taille(s)}</span>${s.v?'':`<b>${eur(prix(s))}</b><em class="moins">−${R10}&nbsp;% dès ${N10}</em>`}</div>${bouton(s)}</article>`;
 const mur=(n,o=0)=>`<div class="mur" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i style="--u:url(img/col${(i+o)%5+1}.webp);--v:${64+(i*17)%31}s"></i>`).join('')}</div>`;
 const segm=(u,c,k)=>`<nav class="segm" aria-label="Format">${Object.entries(FMT).map(([q,y])=>`<a href="${lien(q,c,k)}" ${q===u?'aria-current="page"':''}>${y.n}</a>`).join('')}</nav>`;
@@ -145,23 +148,25 @@ function ouvre(s){const e=s.e,q=[1,2,3,4].map(i=>Math.round(e*i/4)),v=pris(s),c=
 const fermeFiche=()=>{retour=1;location.hash=fond||'accueil'};
 
 // ——— Panier ———
-function compte(){const l=Object.keys(pan).map(i=>ID[i]).filter(s=>s&&!pris(s)&&prete(s)),off=l.length>=CADEAU;const r=remise(l);let t=-r;for(const s of l)t+=prix(s)+(!off&&pan[s.id]?kit():0);return{l,off,t,r}}
+function compte(){const l=Object.keys(pan).map(i=>ID[i]).filter(s=>s&&!pris(s)&&prete(s)&&!reserve(s)),off=l.length>=CADEAU;const r=remise(l);let t=-r;for(const s of l)t+=prix(s)+(!off&&pan[s.id]?kit():0);return{l,off,t,r}}
 function maj(){if(H.length)for(const i in pan)if(!ID[i]||pris(ID[i])||!prete(ID[i]))delete pan[i];ecrire('panier',pan);if(!CFG.api)ecrire('vendus',[...vendu]);const{l,t}=compte();$('#bq').textContent=l.length;$('#btot').textContent=l.length?eur(t):'Panier';$('#bpan').setAttribute('aria-label',l.length?`Ouvrir le panier, ${pl(l.length,'histoire')}`:'Ouvrir le panier')}
 const boutons=()=>$$('[data-aj]').forEach(b=>{const p=b.dataset.aj in pan;if(!b.disabled){b.classList.toggle('dans',p);b.innerHTML=dansBtn(p)}});
 const DIT=$('#dit');let td;function dit(m){const d=DIT;($('dialog[open]')||document.body).append(d);d.textContent=m;d.classList.add('on');clearTimeout(td);td=setTimeout(()=>d.classList.remove('on'),2600)}
 // Moyens de paiement acceptés, avec leurs logos
 const PAYE=`<span class="logos">${[['visa','Visa'],['mastercard','Mastercard'],['cb','CB'],['amex','American Express'],...CFG.paypal?[['paypal','PayPal']]:[],['applepay','Apple Pay'],['googlepay','Google Pay']].map(([f,n])=>`<img src="img/pay/${f}.svg" alt="${n}" width="38" height="24">`).join('')}</span>`;
 if($('#paye'))$('#paye').innerHTML=PAYE;
-function panier(){const{l,off,t,r}=compte(),n=l.length,sum=l.reduce((a,s)=>a+prix(s),0),nk=l.filter(s=>pan[s.id]).length;
- $('#panier').innerHTML=`${croix}<div class="def"><div class="corps"><h2 id="pt">Ton panier</h2>${l.length?`<div class="cad">${r?`Tes ${n} kits sont offerts et tu as ${taux(n)}&nbsp;% de remise, soit ${eur(n*kit()+r)} économisés.${n<N15?` Encore ${pl(N15-n,'histoire')} et tu passes à ${R15}&nbsp;%.`:''}`:off?`Tes ${n} kits sont offerts. Encore ${pl(N10-n,'histoire')} et tu as ${R10}&nbsp;% de remise sur le total.`:`Encore ${pl(CADEAU-n,'histoire')} et tous les kits de publication sont offerts.`}<div class="jauge"><i style="width:${Math.min(100,n*100/N15)}%"></i></div><div class="crans"><span class="${off?'ok':''}">${CADEAU} : kits offerts</span><span class="${n>=N10?'ok':''}">${N10} : −${R10}&nbsp;%</span><span class="${n>=N15?'ok':''}">${N15} : −${R15}&nbsp;%</span></div></div>${l.map(s=>`<div class="lg">${cv(s,{h:1,tag:'a',t:0,x:`data-lien aria-label="${esc(s.t)}"`}).replace('<span class="du">30 min</span>','')}<div><b>${ty(s.t)}</b><small>${taille(s)}, ${STY[s.s].n}</small></div><b>${eur(prix(s))}</b><label><input type="checkbox" data-kit="${s.id}" ${off||pan[s.id]?'checked':''} ${off?'disabled':''}>${off?'Kit offert':'Ajouter le kit, +'+eur(kit())}</label><button data-ote="${s.id}">Retirer</button></div>`).join('')}<p class="pt">${pl(l.length,'histoire')} : ${eur(sum)}${off?', kits offerts':nk?`, ${pl(nk,'kit')} : ${eur(nk*kit())}`:''}${r?`, remise de ${taux(n)} % : −${eur(r)}`:''}. ${n>1?'Exemplaires uniques : le premier qui paie les obtient':'Exemplaire unique : le premier qui paie l\'obtient'}.</p><label class="accord"><input type="checkbox" id="accord"><span>J'accepte les <a href="#cgv" data-lien>conditions de vente</a>. Je veux recevoir mes vidéos sans attendre 14 jours, et je renonce à mon droit de rétractation dès leur envoi.</span></label>`:`<p>Il est vide pour l'instant. Choisis une première histoire.</p><p style="margin-top:20px"><a class="btn" href="#shorts" data-lien>Voir les Shorts</a></p>`}</div></div>${l.length?`<div class="act"><strong>${eur(t)}${off?`<small><s>${eur(sum+n*kit())}</s> <em class="moins">${moins(sum+n*kit(),t)}</em> kits compris</small>`:''}</strong><button class="btn" data-payer>Passer au paiement</button>${PAYE}</div>`:''}`;if(!$('#panier').open)$('#panier').showModal();if(l.length)window.PAIEMENT?.prepare()}
+function panier(){const{l,off,t,r}=compte(),n=l.length,neuf=!$('#panier').open,ok=!neuf&&$('#accord')?.checked,y=neuf?0:$('#panier .def')?.scrollTop,sum=l.reduce((a,s)=>a+prix(s),0),nk=l.filter(s=>pan[s.id]).length;
+ // les histoires du panier qu'une autre personne est en train de payer
+ const occ=Object.keys(pan).map(i=>ID[i]).filter(s=>s&&reserve(s)).map(s=>`<div class="lg file">${cv(s,{h:1,tag:'a',t:0,x:`data-lien aria-label="${esc(s.t)}"`}).replace('<span class="du">30 min</span>','')}<div><b>${ty(s.t)}</b><small class="clin">En cours de réservation, encore ${temps(s)}</small></div><b>${eur(prix(s))}</b><small>Une autre personne est en train de l'acheter. Si elle se libère, elle revient dans ton total.</small><button data-ote="${s.id}">Retirer</button></div>`).join('');
+ $('#panier').innerHTML=`${croix}<div class="def"><div class="corps"><h2 id="pt">Ton panier</h2>${l.length?`<div class="cad">${r?`Tes ${n} kits sont offerts et tu as ${taux(n)}&nbsp;% de remise, soit ${eur(n*kit()+r)} économisés.${n<N15?` Encore ${pl(N15-n,'histoire')} et tu passes à ${R15}&nbsp;%.`:''}`:off?`Tes ${n} kits sont offerts. Encore ${pl(N10-n,'histoire')} et tu as ${R10}&nbsp;% de remise sur le total.`:`Encore ${pl(CADEAU-n,'histoire')} et tous les kits de publication sont offerts.`}<div class="jauge"><i style="width:${Math.min(100,n*100/N15)}%"></i></div><div class="crans"><span class="${off?'ok':''}">${CADEAU} : kits offerts</span><span class="${n>=N10?'ok':''}">${N10} : −${R10}&nbsp;%</span><span class="${n>=N15?'ok':''}">${N15} : −${R15}&nbsp;%</span></div></div>${l.map(s=>`<div class="lg">${cv(s,{h:1,tag:'a',t:0,x:`data-lien aria-label="${esc(s.t)}"`}).replace('<span class="du">30 min</span>','')}<div><b>${ty(s.t)}</b><small>${taille(s)}, ${STY[s.s].n}</small></div><b>${eur(prix(s))}</b><label><input type="checkbox" data-kit="${s.id}" ${off||pan[s.id]?'checked':''} ${off?'disabled':''}>${off?'Kit offert':'Ajouter le kit, +'+eur(kit())}</label><button data-ote="${s.id}">Retirer</button></div>`).join('')}${occ}<p class="pt">${pl(l.length,'histoire')} : ${eur(sum)}${off?', kits offerts':nk?`, ${pl(nk,'kit')} : ${eur(nk*kit())}`:''}${r?`, remise de ${taux(n)} % : −${eur(r)}`:''}. ${n>1?'Exemplaires uniques : le premier qui paie les obtient':'Exemplaire unique : le premier qui paie l\'obtient'}.</p><label class="accord"><input type="checkbox" id="accord" ${ok?'checked':''}><span>J'accepte les <a href="#cgv" data-lien>conditions de vente</a>. Je veux recevoir mes vidéos sans attendre 14 jours, et je renonce à mon droit de rétractation dès leur envoi.</span></label>`:occ||`<p>Il est vide pour l'instant. Choisis une première histoire.</p><p style="margin-top:20px"><a class="btn" href="#shorts" data-lien>Voir les Shorts</a></p>`}</div></div>${l.length?`<div class="act"><strong>${eur(t)}${off?`<small><s>${eur(sum+n*kit())}</s> <em class="moins">${moins(sum+n*kit(),t)}</em> kits compris</small>`:''}</strong><button class="btn" data-payer>Passer au paiement</button>${PAYE}</div>`:''}`;if(neuf)$('#panier').showModal();else $('#panier .def').scrollTop=y;if(l.length)window.PAIEMENT?.prepare()}
 async function payer(b){const a=$('#accord');if(!a.checked){dit('Coche la case pour continuer');a.focus();a.closest('label').animate([{transform:'none'},{transform:'translateX(-9px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:320});return}
  const{l,off,t}=compte(),o={articles:l.map(s=>({i:s.i,kit:off||!!pan[s.id]})),offert:off,montant:t,fin:Date.now()+MINUTES*6e4,page:fond};
  if(CFG.api){b.disabled=true;b.textContent='Un instant…';let m='Le paiement ne répond pas. Rien n\'a été débité, réessaie dans un instant.',d={};
   try{const r=await fetch(CFG.api+'/achat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({accord:true,retour:location.origin,ancien:attente?.jeton,articles:l.map(s=>({i:s.i,kit:!!pan[s.id]}))})});d=await r.json();
-   if(r.status===409){attente=null;ecrire('attente',null);await etats();const p=(d.pris||d.pasprets||[]).map(i=>NO[i]).filter(Boolean);p.forEach(s=>delete pan[s.id]);maj();dessine();panier();dit(d.pasprets?'Une histoire n\'est pas encore en vente, je l\'ai retirée':p.length>1?'Ces histoires viennent d\'être prises, je les ai retirées':'Une histoire vient d\'être prise, je l\'ai retirée');return}
+   if(r.status===409){attente=null;ecrire('attente',null);await etats();const p=(d.pris||d.pasprets||[]).map(i=>NO[i]).filter(Boolean);if(d.pasprets)p.forEach(s=>delete pan[s.id]);maj();dessine();panier();dit(d.pasprets?'Une histoire n\'est pas encore en vente, je l\'ai retirée':p.some(reserve)?'Une autre personne est en train de réserver une de tes histoires':p.some(pris)?'Une histoire vient d\'être vendue, je l\'ai retirée':'Une histoire n\'est pas libre, réessaie dans un instant');return}
    if(d.erreur)m=d.erreur}catch{}
   if(!d.secret){b.disabled=false;b.textContent='Passer au paiement';dit(m);return}
-  Object.assign(o,d);ecrire('attente',o)}
+  Object.assign(o,d);if(d.reste)o.fin=Date.now()+d.reste*1000;ecrire('attente',o)}
  attente=o;$('#panier').close();location.hash==='#paiement'?dessine(1):location.hash='paiement'}
 // Paiement abandonné : les histoires reviennent en vente, et le panier se rouvre
 async function rends(rouvre,mot){const o=attente;attente=null;ecrire('attente',null);if(!o)return;
@@ -169,7 +174,15 @@ async function rends(rouvre,mot){const o=attente;attente=null;ecrire('attente',n
  if(rouvre){if(fond==='paiement')location.hash=o.page&&o.page!=='paiement'?o.page:'accueil';setTimeout(()=>{if(Object.keys(pan).length)panier();if(mot)dit(mot)},450)}}
 function fini(){const o=attente;attente=null;demo={numero:1,statut:'payee',montant:o.montant,mode:'demo',date:new Date().toISOString(),articles:o.articles.map(({i,kit})=>({i,t:NO[i].t,f:NO[i].f,kit,lien:null,lien_kit:null}))};o.articles.forEach(a=>vendu.add(NO[a.i].id));pan={};maj();location.hash='merci'}
 // Ce qui est vendu ou réservé en ce moment, d'après la base des ventes
-async function etats(){if(!CFG.api)return;try{const d=await(await fetch(CFG.api+'/etat',{cache:'no-store'})).json();vendu=new Set(d.vendues.map(i=>NO[i]?.id));bloque=new Set(d.reservees.map(i=>NO[i]?.id));prets=d.pretes?new Set(d.pretes):null}catch{}}
+// (CFG.direct, sinon la fonction de vente). Rend la liste de ce qui a changé.
+async function etats(){if(!CFG.api)return[];try{const r=await fetch(CFG.direct||CFG.api+'/etat',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json(),V=new Set(d.vendues.map(i=>NO[i]?.id)),B=new Map(Object.entries(d.delais).map(([i,n])=>[NO[i]?.id,Date.now()+n*1000])),
+ l=[...new Set([...vendu,...V,...bloque.keys(),...B.keys()])].filter(i=>i&&(vendu.has(i)!==V.has(i)||bloque.has(i)!==B.has(i)||Math.abs(bloque.get(i)-B.get(i))>2500));vendu=V;bloque=B;prets=d.pretes?new Set(d.pretes):null;return l}catch{return[]}}
+// Met à jour ces histoires là où elles sont affichées, sans redessiner la page
+function change(l){for(const id of l){const s=ID[id],f=$('#fiche');if(!s)continue;
+ $$(`[data-h="${id}"]`).forEach(c=>{const e=c.querySelector('.tampon,.encours');if(e)e.outerHTML=tampon(s);else c.insertAdjacentHTML('beforeend',tampon(s));c.closest('.carte')?.classList.toggle('pris',pris(s))});
+ if(vendu.has(id)&&f.open&&location.hash==='#h-'+id){const y=f.querySelector('.def').scrollTop;ouvre(s);f.querySelector('.def').scrollTop=y}
+ $$(`[data-aj="${id}"]`).forEach(b=>b.outerHTML=bouton(s))}
+ if($('#panier').open&&l.some(id=>id in pan))panier()}
 
 // ——— Ajout au panier : la couverture tourne, file en arc jusqu'au sac, et le sac l'avale ———
 function couche(){const c=document.createElement('div');c.className='couche';if(c.showPopover)c.popover='manual';document.body.append(c);c.showPopover?.();return c}
@@ -185,7 +198,7 @@ function vole(b){if(calme)return;const src=b.closest('#cfd')?$('#cf .cv[data-d="
 
 // ——— Le bouton lecture tire une histoire au sort ———
 let tirage=0;
-function hasard(t){const u=t?.dataset.u||'tout',c=t?.dataset.c,k=FMT[u].k,l=H.filter(s=>!etat(s)&&(!c||s.c===c)&&(!k||s.f===k));if(!l.length||tirage)return;const s=l[Math.floor(Math.random()*l.length)],fin=()=>{tirage=0;t?.classList.remove('tourne');location.hash='h-'+s.id};
+function hasard(t){const u=t?.dataset.u||'tout',c=t?.dataset.c,k=FMT[u].k,l=H.filter(s=>!etat(s)&&!reserve(s)&&(!c||s.c===c)&&(!k||s.f===k));if(!l.length||tirage)return;const s=l[Math.floor(Math.random()*l.length)],fin=()=>{tirage=0;t?.classList.remove('tourne');location.hash='h-'+s.id};
  if(!t||calme)return fin();tirage=1;t.classList.add('tourne');t.dataset.main=Date.now();const q=['T','F','R','C','A'],n=15+q.indexOf(s.s);let i=0;const pas=()=>{t.querySelectorAll('.sg').forEach(g=>g.classList.toggle('on',g.dataset.s===q[i%5]));t.closest('.styl')?.style.setProperty('--c',STY[q[i%5]].c);if(i++<n)setTimeout(pas,55+Math.pow(i/n,3)*230);else{choisitStyle(t,s.s,1);setTimeout(fin,420)}};pas()}
 
 // ——— Carrousel en relief ———
@@ -259,11 +272,16 @@ if(location.hash||location.search)P.remove();
 else{document.documentElement.classList.add('js','avant');P.classList.add('on');
  ouverture({boite:P,calme,pret(){},cartes:()=>$$('.livres a'),arrive(){document.body.classList.add('entree')},
   fini(t){document.documentElement.classList.remove('avant');if(t){document.body.classList.add('pose');$$('.livres video').forEach(v=>{v.currentTime=t})}}})}
-window.SITE={H:()=>H,NO,CFG,prix,kit,remise,taux,LOTS,attente:()=>attente,rends,fini,dit,cv,ty,esc,eur,taille,pl,ico,calme,couche,eclats,lire,ecrire,demo:()=>demo,panier,
+window.SITE={H:()=>H,NO,CFG,prix,kit,remise,taux,LOTS,attente:()=>attente,rends,fini,dit,cv,ty,esc,eur,taille,pl,ico,calme,couche,eclats,chrono,lire,ecrire,demo:()=>demo,panier,
  // la commande est payée : le panier se vide et les histoires achetées quittent la vente
  async paye(){pan={};attente=null;ecrire('attente',null);await etats();maj()}};
-if(CFG.api){let vu=Date.now();
- // au retour sur l'onglet, on relit ce qui vient d'être vendu
- document.addEventListener('visibilitychange',async()=>{if(document.hidden||Date.now()-vu<6e4||$('dialog[open]')||fond==='merci'||fond==='paiement'||!H.length)return;vu=Date.now();const a=vendu.size+'/'+bloque.size;await etats();maj();if(a!==vendu.size+'/'+bloque.size){const y=scrollY;dessine();scrollTo(0,y)}})}
+// En direct : tant que la page est regardée, on relit les réservations et les ventes toutes les 10 secondes
+if(CFG.api){let lu=Date.now(),la=Date.now();
+ const relit=async()=>{lu=Date.now();const l=await etats();if(l.length){const avant=Object.keys(pan).length;maj();change(l);if(Object.keys(pan).length<avant)dit('Une histoire de ton panier vient d\'être vendue')}};
+ ['pointerdown','pointermove','keydown','scroll','touchstart'].forEach(t=>addEventListener(t,()=>{const dort=Date.now()-la>18e4;la=Date.now();if(dort)relit()},{passive:true}));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&H.length){la=Date.now();relit()}});
+ setInterval(()=>{if(document.hidden||!H.length||fond==='paiement'||fond==='merci')return;let fini=0;
+  $$('[data-fin]').forEach(e=>{e.textContent=chrono(+e.dataset.fin);if(+e.dataset.fin<=Date.now())fini=1});
+  if(Date.now()-lu>(fini?2e3:1e4)&&(fini||Date.now()-la<18e4))relit()},1000)}
 fetch('histoires.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));H=d;for(const s of H){ID[s.id]=s;NO[s.i]=s}await Promise.race([etats(),new Promise(r=>setTimeout(r,2500))]);maj();$('#mcats').innerHTML=CATS.map((c,i)=>`<a href="${lien('tout',c)}" style="--i:${i}">${NC(c)} <span>${dispo(H.filter(s=>s.c===c))}</span></a>`).join('');if(!CFG.api)$('#outils').insertAdjacentHTML('afterbegin','<button id="raz">Remettre toutes les histoires en vente</button>');va();addEventListener('hashchange',va)}).catch(()=>{$('#vue').innerHTML='<div class="w tete"><h1>Les histoires ne répondent pas</h1><p>Recharge la page pour les afficher.</p></div>'});
 }
