@@ -2,7 +2,7 @@
 {const C=window.SAGA||{},mail=C.contact?`<a href="mailto:${C.contact}">${C.contact}</a>`:'<b>adresse e-mail à compléter</b>',med=C.mediateur||'<b>médiateur à compléter</b>';
 const QUI=C.vendeur||'<b>identité du vendeur à compléter</b>';
 window.TEXTES={
-cgv:`<h1>Conditions de vente</h1><p>Version du 24 décembre 2026.</p>
+cgv:`<h1>Conditions de vente</h1><p>Version du 25 décembre 2026.</p>
 <h2>Le vendeur</h2><p>${QUI}. Contact : ${mail}.</p>
 <h2>Ce que tu achètes</h2><p>Une histoire vidéo complète, créée avec l'aide de l'intelligence artificielle, livrée par e-mail sous forme de fichiers. Une histoire Short comprend tous ses épisodes verticaux. Une vidéo longue comprend une seule vidéo horizontale. La fiche de chaque histoire indique le format, le nombre d'épisodes ou la durée approximative.</p>
 <h2>Un seul acheteur par histoire</h2><p>Chaque histoire est vendue une seule fois. Après ton paiement, nous la retirons de la vente et nous nous engageons à ne plus la vendre ni la publier. Sa couverture et son titre restent visibles sur le site avec la mention « Plus disponible ».</p><p>Tu peux publier, découper, monter, traduire et monétiser l'histoire, sans limite de durée ni de pays. Tu restes responsable de ce que tu publies et des règles de chaque plateforme, notamment l'étiquette « contenu IA ».</p>
@@ -13,7 +13,7 @@ cgv:`<h1>Conditions de vente</h1><p>Version du 24 décembre 2026.</p>
 <h2>Résultats</h2><p>Nos avis sur l'accroche d'une histoire sont des avis. Nous ne promettons ni vues, ni abonnés, ni revenus.</p>
 <h2>En cas de désaccord</h2><p>Écris-nous d'abord, nous cherchons une solution. Si nous n'en trouvons pas, tu peux saisir gratuitement le médiateur de la consommation : ${med}. Le droit français s'applique.</p>`,
 mentions:`<h1>Mentions légales</h1><h2>Éditeur du site</h2><p>${QUI}. Responsable de la publication : ${C.vendeur?C.vendeur.split(',')[0]:'<b>à compléter</b>'}. Contact : ${mail}.</p>
-<h2>Hébergement</h2><p>Netlify, Inc., 101 2nd Street, San Francisco, CA 94105, États-Unis. La base des ventes est hébergée par Supabase dans l'Union européenne (Francfort). Les paiements sont traités par Stripe.</p>
+<h2>Hébergement</h2><p>Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis. La base des ventes est hébergée par Supabase dans l'Union européenne (Francfort). Les paiements sont traités par Stripe.</p>
 <h2>Contenus</h2><p>Les histoires, les couvertures et les extraits présentés sur ce site ont été créés avec l'aide de l'intelligence artificielle. Toute ressemblance avec des personnes réelles serait involontaire. Leur copie est interdite, sauf pour l'acheteur d'une histoire.</p>`,
 confidentialite:`<h1>Confidentialité</h1><h2>Ce que nous gardons</h2><p>Quand tu achètes, nous gardons ton adresse e-mail, les histoires achetées, le montant et la date, pour te livrer, répondre à tes questions et tenir notre comptabilité. Stripe nous transmet ces informations, mais jamais ton numéro de carte. Au moment de payer, nous gardons aussi une empreinte chiffrée de ton adresse IP, pour empêcher qu'une personne bloque toutes les histoires.</p>
 <h2>Combien de temps</h2><p>Les données d'achat sont gardées 10 ans, durée légale pour les pièces comptables.</p>
