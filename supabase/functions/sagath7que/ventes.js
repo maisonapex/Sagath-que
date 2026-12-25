@@ -1,6 +1,6 @@
 // Règles de vente de Sagath7que. Ce fichier ne connaît ni Supabase ni Stripe : on lui donne db, stripe et le catalogue.
 // En centimes. Un Short coûte selon son nombre d'épisodes : [à partir de, prix]. La même grille est dans site/app.js.
-export const PRIX = { long: 1990, kit: 490, short: [[60, 1390], [50, 1190], [40, 990], [0, 790]] };
+export const PRIX = { long: 1990, kit: 490, short: [[20, 1390], [17, 1190], [14, 990], [0, 790]] };
 export const CADEAU = 5, MAX = 20;
 // Remise sur le total : [à partir de, pour cent].
 export const LOTS = [[15, 15], [10, 10]];
@@ -74,7 +74,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
             quantity: 1,
             price_data: {
               currency: "eur", unit_amount: net(l.s),
-              product_data: { name: l.s.t.slice(0, 240), description: `${TYPES[l.s.f]}, ${l.s.f === "short" ? l.s.e + " épisodes" : "environ 50 minutes"}, exemplaire unique${offert ? ", kit de publication offert" : ""}${taux ? `, remise de ${taux} % incluse` : ""}` },
+              product_data: { name: l.s.t.slice(0, 240), description: `${TYPES[l.s.f]}, ${l.s.f === "short" ? l.s.e + " épisodes" : "environ 30 minutes"}, exemplaire unique${offert ? ", kit de publication offert" : ""}${taux ? `, remise de ${taux} % incluse` : ""}` },
             },
           })),
           ...(kits ? [{ quantity: kits, price_data: { currency: "eur", unit_amount: PRIX.kit, product_data: { name: "Kit de publication", description: "Titres, descriptions, hashtags et couvertures" } } }] : []),

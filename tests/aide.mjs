@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { ventes } from '../supabase/functions/sagath7que/ventes.js';
 
 export const SITE = 'https://sagath7que.netlify.app';
-const CAT = new Map([[1, 'short'], [2, 'short'], [3, 'short'], [4, 'long'], [5, 'long'], [6, 'short'], [7, 'short']].map(([i, f]) => [i, { i, f, t: 'Histoire ' + i, e: 40, ...(i === 7 ? { v: 1 } : {}) }]));
+const CAT = new Map([[1, 'short'], [2, 'short'], [3, 'short'], [4, 'long'], [5, 'long'], [6, 'short'], [7, 'short']].map(([i, f]) => [i, { i, f, t: 'Histoire ' + i, e: 15, ...(i === 7 ? { v: 1 } : {}) }]));
 export async function monte({ mode = 'test', site = SITE, cat = CAT, pretes = null } = {}) {
   const pg = new PGlite();
   await pg.exec('create role anon; create role authenticated; create role service_role;');

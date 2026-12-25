@@ -156,8 +156,8 @@ main{min-height:70vh}
 .vu .sc .cv:nth-child(1){transform:translateX(-128%) rotate(-10deg) scale(.86)}.vu .sc .cv:nth-child(2){transform:translateX(28%) rotate(10deg) scale(.86)}.sc .cv:nth-child(3){box-shadow:0 0 0 4px var(--jaune),0 12px 28px #0009}
 .tick{position:absolute;left:50%;top:8px;width:200px;margin-left:-100px;background:var(--creme);color:var(--encre);padding:12px 16px 20px;font-weight:700;font-size:.92rem;border-radius:10px 10px 0 0;-webkit-mask:radial-gradient(7px at 50% 100%,#0000 98%,#000) -10px 0/20px 100%;mask:radial-gradient(7px at 50% 100%,#0000 98%,#000) -10px 0/20px 100%}
 .tick span{display:flex;justify-content:space-between;padding:5px 0;border-bottom:2px dotted #c9a58f}.tick strong{display:flex;justify-content:space-between;font:400 1.5rem var(--t);padding-top:10px}
-.attend .tick{transform:translateY(-14px) scaleY(.7);transform-origin:top}@media(max-width:899px){.tick{scale:.56;transform-origin:50% 0;translate:0 4px}.jours{grid-template-columns:repeat(8,1fr)!important;gap:4px!important}}.tick{transition:transform .9s var(--net) .35s}
-.jours{display:grid;grid-template-columns:repeat(16,1fr);gap:6px;align-content:center;height:100%}.jours i{aspect-ratio:1;border-radius:32%;background:#5b2a4e;transition:background .2s calc(var(--j)*26ms + .3s),transform .35s var(--elan) calc(var(--j)*26ms + .3s)}.vu .jours i{background:hsl(calc(330 + var(--j)*1.5) 95% 64%)}.attend .jours i{transform:scale(.3)}
+.attend .tick{transform:translateY(-14px) scaleY(.7);transform-origin:top}@media(max-width:899px){.tick{scale:.56;transform-origin:50% 0;translate:0 4px}}.tick{transition:transform .9s var(--net) .35s}
+.jours{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-content:center;height:100%}.jours i{aspect-ratio:1;border-radius:32%;background:#5b2a4e;transition:background .2s calc(var(--j)*26ms + .3s),transform .35s var(--elan) calc(var(--j)*26ms + .3s)}.vu .jours i{background:hsl(calc(330 + var(--j)*5) 95% 64%)}.attend .jours i{transform:scale(.3)}
 
 /* tarifs */
 .tar{display:grid;gap:12px}
