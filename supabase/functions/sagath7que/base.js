@@ -33,6 +33,15 @@ export function creeBase(url, cle) {
     commandesDe: (id) => appel("GET", `saga_commandes?client=eq.${id}&statut=in.(payee,remboursee,attente)&order=numero.desc&limit=200`),
     rattacher: (id, jetons) => appel("PATCH", `saga_commandes?jeton=in.(${jetons.join(",")})&client=is.null`, { client: id }),
     essai: (e) => appel("POST", "rpc/saga_essai", { p_empreinte: e }),
+    fiche: async (id, f) => (await appel("PATCH", `saga_clients?id=eq.${id}`, f, "return=representation"))[0],
+    // garde le numéro de client Stripe, sauf si une autre demande vient de le faire
+    lieStripe: async (id, s, avant) => (await appel("PATCH", `saga_clients?id=eq.${id}&stripe=${avant ? `eq.${avant}` : "is.null"}`, { stripe: s }, "return=representation"))[0]
+      ?? (await appel("GET", `saga_clients?id=eq.${id}`))[0],
+    favoris: async (id) => (await appel("GET", `saga_favoris?select=i&client=eq.${id}&order=cree_le.desc,i.desc`)).map((x) => x.i),
+    aimer: (id, l) => appel("POST", "saga_favoris?on_conflict=client,i", l.map((i) => ({ client: id, i })), "resolution=ignore-duplicates"),
+    plusAimer: (id, l) => appel("DELETE", `saga_favoris?client=eq.${id}&i=in.(${l.join(",")})`),
+    suivi: async (id) => Object.fromEntries((await appel("GET", `saga_suivi?select=i,publies&client=eq.${id}`)).map((x) => [x.i, x.publies])),
+    suivre: (id, i, n) => appel("POST", "saga_suivi?on_conflict=client,i", { client: id, i, publies: n, maj_le: new Date().toISOString() }, "resolution=merge-duplicates"),
     regler: (cle2, valeur) => appel("POST", "saga_reglages", { cle: cle2, valeur }, "resolution=merge-duplicates"),
   };
 }
