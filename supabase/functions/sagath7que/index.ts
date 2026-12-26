@@ -1,7 +1,9 @@
-// Ventes de Sagath7que. Adresses : GET /etat, POST /achat, GET /commande?jeton=, POST /annuler, POST /stripe
+// Ventes de Sagath7que. Adresses : GET /etat, POST /achat, GET /commande?jeton=, POST /annuler, POST /stripe,
+// POST /inscription, POST /compte (avec le jeton d'accès du compte)
 import { Refus, ventes } from "./ventes.js";
 import { creeStripe } from "./stripe.js";
-import { creeBase } from "./base.js";
+import { creeAuth, creeBase } from "./base.js";
+import { comptes } from "./comptes.js";
 
 const SITE = "https://sagath7que.netlify.app";
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
@@ -46,6 +48,9 @@ async function catalogue() {
 // deno-lint-ignore no-explicit-any
 const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
 const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
+const cl = comptes({ db, auth: creeAuth(URL_BASE, cleBase), verifie: v.verifie });
+// deno-lint-ignore no-explicit-any
+const rien = (e: any) => (console.error("compte", e.message), null);
 
 async function empreinte(req: Request) {
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
@@ -55,7 +60,7 @@ async function empreinte(req: Request) {
 
 Deno.serve(async (req) => {
   const o = req.headers.get("origin") ?? "";
-  const entetes = { "access-control-allow-origin": SITES.includes(o) ? o : SITE, "access-control-allow-headers": "content-type", "access-control-allow-methods": "GET,POST,OPTIONS", vary: "origin", "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
+  const entetes = { "access-control-allow-origin": SITES.includes(o) ? o : SITE, "access-control-allow-headers": "content-type,authorization", "access-control-allow-methods": "GET,POST,OPTIONS", vary: "origin", "cache-control": "no-store", "content-type": "application/json; charset=utf-8" };
   const rend = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: entetes });
   if (req.method === "OPTIONS") return new Response(null, { headers: entetes });
   const u = new URL(req.url), route = `${req.method} ${u.pathname.split("/").pop()}`;
@@ -70,7 +75,11 @@ Deno.serve(async (req) => {
       if (t.length > 200000) return rend({ erreur: "Trop long." }, 413);
       let corps;
       try { corps = JSON.parse(t); } catch { return rend({ erreur: "Demande illisible." }, 400); }
-      if (route === "POST achat") return rend(await v.achat(corps, await empreinte(req)));
+      const acces = /^Bearer (ey\S+)$/.exec(req.headers.get("authorization") ?? "")?.[1] ?? null;
+      // un souci avec le compte n'empêche jamais d'acheter
+      if (route === "POST achat") return rend(await v.achat(corps, await empreinte(req), await cl.qui(acces).catch(rien)));
+      if (route === "POST inscription") return rend(await cl.inscription(corps, await empreinte(req)));
+      if (route === "POST compte") return rend(await cl.compte(acces, corps));
       if (route === "POST annuler") return rend(await v.annuler(corps?.jeton));
       if (route === "POST stripe") return rend(await v.evenement(corps));
     }
@@ -78,6 +87,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Refus) return rend(e.corps, e.code);
     console.error(e);
-    return rend({ erreur: "Une erreur est survenue. Rien n'a été débité." }, 500);
+    return rend({ erreur: /compte|inscription/.test(route) ? "Une erreur est survenue. Réessaie dans un instant." : "Une erreur est survenue. Rien n'a été débité." }, 500);
   }
 });

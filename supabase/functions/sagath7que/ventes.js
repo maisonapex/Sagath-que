@@ -17,7 +17,7 @@ export class Refus extends Error {
 }
 const refuse = (code, erreur, plus = {}) => { throw new Refus(code, { erreur, ...plus }); };
 const entier = (x) => Number.isInteger(x) && x > 0;
-const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
+export const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 
 // En vrai paiement, seules les histoires de db.pretes() se vendent (null = toutes). Les vidéos partent par e-mail après l'achat.
 export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
@@ -37,7 +37,8 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     };
   }
 
-  async function achat(corps, empreinte) {
+  // client : le compte de l'acheteur, s'il est connecté.
+  async function achat(corps, empreinte, client = null) {
     if (!stripe) refuse(503, "Le paiement n'est pas encore ouvert.");
     if (corps?.accord !== true) refuse(400, "Il faut accepter les conditions de vente.");
     let site;
@@ -65,7 +66,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     const montant = lignes.reduce((t, l) => t + net(l.s), 0) + kits * PRIX.kit;
     const articles = lignes.map((l) => ({ i: l.s.i, t: l.s.t, f: l.s.f, kit: offert || l.kit, prix: net(l.s) }));
     await cede(ids);
-    const c = await db.nouvelle({ articles, montant, mode, empreinte });
+    const c = await db.nouvelle({ articles, montant, mode, empreinte, client: client?.id ?? null });
     const debut = maintenant(), fin = new Date(debut + MINUTES * 6e4);
     const pris = await db.reserver(ids, c.id, fin);
     if (pris.length) { await db.liberer(c.id); refuse(409, "Une histoire vient d'être prise.", { pris }); }
@@ -116,7 +117,7 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     const v = await verifie(c), payee = v.statut === "payee";
     const liens = payee ? new Map((await db.fichiers(v.articles.map((a) => a.i))).map((f) => [f.i, f])) : new Map();
     return {
-      numero: v.numero, statut: v.statut, montant: v.montant, mode: v.mode, date: v.paye_le, email: payee ? v.email : null,
+      numero: v.numero, statut: v.statut, montant: v.montant, mode: v.mode, date: v.paye_le, email: payee ? v.email : null, compte: !!v.client,
       articles: v.articles.map((a) => ({ ...a, lien: liens.get(a.i)?.lien ?? null, lien_kit: a.kit ? liens.get(a.i)?.lien_kit ?? null : null })),
     };
   }
@@ -168,5 +169,5 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     return { ok: true };
   }
 
-  return { etat, achat, commande, annuler, evenement };
+  return { etat, achat, commande, annuler, evenement, verifie };
 }
