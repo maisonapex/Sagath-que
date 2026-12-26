@@ -1,6 +1,6 @@
 # Lu par Cloudflare Pages et par Netlify. stripe.com et link.com : le formulaire de paiement affiché dans la page « Paiement ».
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.stripe.com https://*.link.com; connect-src 'self' https://zadbrlqdctbqkcwosbxo.supabase.co https://api.stripe.com https://link.com https://*.link.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com https://static.cloudflareinsights.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://link.com https://*.link.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.stripe.com https://*.link.com; connect-src 'self' https://cloudflareinsights.com https://zadbrlqdctbqkcwosbxo.supabase.co https://api.stripe.com https://link.com https://*.link.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
