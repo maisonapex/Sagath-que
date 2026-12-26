@@ -1,9 +1,10 @@
 // Ventes de Sagath7que. Adresses : GET /etat, POST /achat, GET /commande?jeton=, POST /annuler, POST /stripe,
-// POST /inscription, POST /compte (avec le jeton d'accès du compte)
+// POST /inscription, et avec le jeton d'accès du compte : POST /compte, POST /ranger, POST /carte
 import { Refus, ventes } from "./ventes.js";
 import { creeStripe } from "./stripe.js";
 import { creeAuth, creeBase } from "./base.js";
 import { comptes } from "./comptes.js";
+import { cartes } from "./cartes.js";
 
 const SITE = "https://sagath7que.netlify.app";
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
@@ -47,8 +48,10 @@ async function catalogue() {
 // Laisse finir un travail après l'envoi de la réponse.
 // deno-lint-ignore no-explicit-any
 const enFond = (p: Promise<unknown>) => (globalThis as any).EdgeRuntime?.waitUntil(p);
-const v = ventes({ db, stripe: relie ? creeStripe(cleStripe, clePublique) : null, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, enFond });
-const cl = comptes({ db, auth: creeAuth(URL_BASE, cleBase), verifie: v.verifie });
+const stripe = relie ? creeStripe(cleStripe, clePublique) : null;
+const ca = cartes({ db, stripe, sites: SITES });
+const v = ventes({ db, stripe, catalogue, sites: SITES, urlApi: `${URL_BASE}/functions/v1/sagath7que`, clientStripe: ca.client, enFond });
+const cl = comptes({ db, auth: creeAuth(URL_BASE, cleBase), verifie: v.verifie, cartes: ca, catalogue });
 // deno-lint-ignore no-explicit-any
 const rien = (e: any) => (console.error("compte", e.message), null);
 
@@ -80,6 +83,8 @@ Deno.serve(async (req) => {
       if (route === "POST achat") return rend(await v.achat(corps, await empreinte(req), await cl.qui(acces).catch(rien)));
       if (route === "POST inscription") return rend(await cl.inscription(corps, await empreinte(req)));
       if (route === "POST compte") return rend(await cl.compte(acces, corps));
+      if (route === "POST ranger") return rend(await cl.ranger(acces, corps));
+      if (route === "POST carte") return rend(await cl.carte(acces, corps, await empreinte(req)));
       if (route === "POST annuler") return rend(await v.annuler(corps?.jeton));
       if (route === "POST stripe") return rend(await v.evenement(corps));
     }
@@ -87,6 +92,6 @@ Deno.serve(async (req) => {
   } catch (e) {
     if (e instanceof Refus) return rend(e.corps, e.code);
     console.error(e);
-    return rend({ erreur: /compte|inscription/.test(route) ? "Une erreur est survenue. Réessaie dans un instant." : "Une erreur est survenue. Rien n'a été débité." }, 500);
+    return rend({ erreur: /compte|inscription|ranger|carte/.test(route) ? "Une erreur est survenue. Réessaie dans un instant." : "Une erreur est survenue. Rien n'a été débité." }, 500);
   }
 });

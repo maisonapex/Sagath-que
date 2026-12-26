@@ -25,13 +25,20 @@ export function creeStripe(cle, clePublique, base = "https://api.stripe.com/v1")
   return {
     mode, clePublique,
     // Carte, Apple Pay, Google Pay, Link et PayPal, selon ce qui est activé dans le tableau de bord de Stripe.
+    // « customer » : le client connecté, qui retrouve sa carte et peut l'enregistrer.
     async session(p) {
-      const cree = (moyens, n) => appel("POST", "/checkout/sessions", { ...p, ...moyens }, `saga-${p.client_reference_id}-${n}`);
+      const cree = (moyens, n) => appel("POST", "/checkout/sessions", { ...p, ...moyens }, `saga-${p.client_reference_id}-${n}${p.customer ? "-client" : ""}`);
       try { return await cree({ allowed_payment_method_types: ["card", "link", "paypal"] }, 1); } catch (e) {
         if (!/payment.method/i.test(e.message)) throw e;
         return await cree({ payment_method_types: ["card"] }, 2);
       }
     },
+    // L'espace client : le client chez Stripe, ses cartes, et le formulaire pour en enregistrer une.
+    client: (p, id) => appel("POST", `/customers${id ? `/${id}` : ""}`, p),
+    cartes: async (id) => (await appel("GET", `/customers/${id}/payment_methods?type=card&limit=20`)).data,
+    montrable: (id) => appel("POST", `/payment_methods/${id}`, { allow_redisplay: "always" }),
+    oublie: (id) => appel("POST", `/payment_methods/${id}/detach`),
+    enregistre: (p) => appel("POST", "/checkout/sessions", { ...p, allowed_payment_method_types: ["card"] }),
     lire: (id) => appel("GET", `/checkout/sessions/${id}`),
     paiement: (id) => appel("GET", `/payment_intents/${id}`),
     expirer: (id) => appel("POST", `/checkout/sessions/${id}/expire`),

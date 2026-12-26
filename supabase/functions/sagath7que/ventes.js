@@ -20,7 +20,8 @@ const entier = (x) => Number.isInteger(x) && x > 0;
 export const vraiJeton = (j) => typeof j === "string" && /^[0-9a-f]{64}$/.test(j);
 
 // En vrai paiement, seules les histoires de db.pretes() se vendent (null = toutes). Les vidéos partent par e-mail après l'achat.
-export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}, maintenant = () => Date.now() }) {
+// clientStripe : rend le client Stripe d'un compte, pour lui proposer sa carte enregistrée.
+export function ventes({ db, stripe, catalogue, sites, urlApi, clientStripe = async () => null, enFond = () => {}, maintenant = () => Date.now() }) {
   const mode = stripe?.mode ?? null, aVendre = async () => mode === "live" ? db.pretes() : null;
 
   const reste = (jusqua) => Math.ceil((new Date(jusqua) - maintenant()) / 1000); // en secondes
@@ -64,6 +65,9 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     // la remise se calcule histoire par histoire, arrondie en faveur du client
     const net = (s) => Math.floor(prix(s) * (100 - taux) / 100);
     const montant = lignes.reduce((t, l) => t + net(l.s), 0) + kits * PRIX.kit;
+    // un souci avec la carte enregistrée n'empêche jamais d'acheter
+    const sans = (e) => (console.error("client", e.message), null);
+    const acheteur = client ? clientStripe(client).catch(sans) : null;
     const articles = lignes.map((l) => ({ i: l.s.i, t: l.s.t, f: l.s.f, kit: offert || l.kit, prix: net(l.s) }));
     await cede(ids);
     const c = await db.nouvelle({ articles, montant, mode, empreinte, client: client?.id ?? null });
@@ -73,9 +77,8 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
     try {
       const page = `${site}/?commande=${c.jeton}#merci`;
       // ui_mode « elements » : le formulaire de paiement s'affiche dans notre page, la carte va directement à Stripe
-      const p = await stripe.session({
+      const demande = {
         mode: "payment", ui_mode: "elements", expires_at: Math.floor(debut / 1000) + PAGE * 60, client_reference_id: c.id,
-        customer_creation: "always", // chaque acheteur apparaît dans les clients de Stripe
         return_url: page,
         metadata: { commande: c.id, site: "sagath7que" },
         payment_intent_data: { description: `Sagath7que, commande ${c.numero} : ${articles.map((a) => a.t + (a.kit ? " (avec kit)" : "")).join(", ").slice(0, 600)}. Ta page d'achat : ${page}`, metadata: { commande: c.id, site: "sagath7que" } },
@@ -89,7 +92,10 @@ export function ventes({ db, stripe, catalogue, sites, urlApi, enFond = () => {}
           })),
           ...(kits ? [{ quantity: kits, price_data: { currency: "eur", unit_amount: PRIX.kit, product_data: { name: "Kit de publication", description: "Titres, descriptions, hashtags et couvertures" } } }] : []),
         ],
-      });
+      };
+      const cus = await acheteur;
+      const p = (cus && await stripe.session({ ...demande, customer: cus, saved_payment_method_options: { payment_method_save: "enabled" } }).catch(sans))
+        ?? await stripe.session({ ...demande, customer_creation: "always" }); // chaque acheteur apparaît dans les clients de Stripe
       await db.session(c.id, p.id);
       enFond(stripe.prepare?.(`${urlApi}/stripe`, new URL(site).hostname, db).catch((e) => console.error("réglage", e.message)));
       return { secret: p.client_secret, cle: stripe.clePublique, jeton: c.jeton, fin: +fin, reste: reste(fin), montant, moyens: p.payment_method_types ?? ["card"] };
