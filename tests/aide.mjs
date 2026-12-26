@@ -2,12 +2,13 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { ventes } from '../supabase/functions/sagath7que/ventes.js';
+import { comptes } from '../supabase/functions/sagath7que/comptes.js';
 
 export const SITE = 'https://sagath7que.netlify.app';
 const CAT = new Map([[1, 'short'], [2, 'short'], [3, 'short'], [4, 'long'], [5, 'long'], [6, 'short'], [7, 'short']].map(([i, f]) => [i, { i, f, t: 'Histoire ' + i, e: 15, ...(i === 7 ? { v: 1 } : {}) }]));
 export async function monte({ mode = 'test', site = SITE, cat = CAT, pretes = null } = {}) {
   const pg = new PGlite();
-  await pg.exec('create role anon; create role authenticated; create role service_role;');
+  await pg.exec('create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, mdp text);');
   const dos = new URL('../supabase/migrations/', import.meta.url);
   for (const f of readdirSync(dos).sort()) await pg.exec(readFileSync(new URL(f, dos), 'utf8'));
   const q = async (s, p) => (await pg.query(s, p)).rows, un = async (s, p) => (await q(s, p))[0] ?? null;
@@ -16,7 +17,7 @@ export async function monte({ mode = 'test', site = SITE, cat = CAT, pretes = nu
     pretes: async () => pretes,
     unites: () => q('select i,commande,statut,jusqua from saga_unites'),
     fichiers: (ids) => ids ? q('select * from saga_fichiers where i=any($1)', [ids]) : q('select * from saga_fichiers'),
-    nouvelle: async (x) => c(await un('insert into saga_commandes(articles,montant,mode,empreinte) values($1,$2,$3,$4) returning *', [JSON.stringify(x.articles), x.montant, x.mode, x.empreinte])),
+    nouvelle: async (x) => c(await un('insert into saga_commandes(articles,montant,mode,empreinte,client) values($1,$2,$3,$4,$5) returning *', [JSON.stringify(x.articles), x.montant, x.mode, x.empreinte, x.client])),
     essais: async (e, d) => Number((await un("select count(*) n from saga_commandes where empreinte=$1 and statut in ('attente','annulee') and cree_le>=$2", [e, d])).n),
     reserver: async (ids, id, j) => (await un('select saga_reserver($1,$2,$3) r', [ids, id, j])).r,
     finaliser: async (id, m) => (await un('select saga_finaliser($1,$2) r', [id, m])).r,
@@ -27,6 +28,10 @@ export async function monte({ mode = 'test', site = SITE, cat = CAT, pretes = nu
     parId: async (id) => c(await un('select * from saga_commandes where id=$1', [id])),
     parJeton: async (j) => c(await un('select * from saga_commandes where jeton=$1', [j])),
     parSession: async (s) => c(await un('select * from saga_commandes where session_id=$1', [s])),
+    client: (x) => un('insert into saga_clients(id,email,prenom) values($1,$2,$3) on conflict (id) do update set email=excluded.email, prenom=coalesce(excluded.prenom,saga_clients.prenom), vu_le=now() returning *', [x.id, x.email, x.prenom ?? null]),
+    commandesDe: async (id) => (await q("select * from saga_commandes where client=$1 and statut in ('payee','remboursee','attente') order by numero desc", [id])).map(c),
+    rattacher: (id, l) => q('update saga_commandes set client=$1 where jeton=any($2) and client is null', [id, l]),
+    essai: async (e) => (await un('select saga_essai($1) n', [e])).n,
   };
   const S = new Map(), remb = []; let n = 0;
   const stripe = {
@@ -39,6 +44,14 @@ export async function monte({ mode = 'test', site = SITE, cat = CAT, pretes = nu
   };
   const paie = (id) => Object.assign(S.get(id), { status: 'complete', payment_status: 'paid', payment_intent: 'pi_' + id, customer_details: { email: 'client@exemple.fr' } });
   const v = ventes({ db, stripe, catalogue: async () => cat, sites: [site], urlApi: 'x' });
-  const achete = (ids, plus = {}, e = 'ip') => v.achat({ accord: true, retour: site + '/', articles: ids.map((i) => ({ i })), ...plus }, e);
-  return { pg, q, db, stripe, paie, v, achete, S };
+  // faux Supabase Auth : le jeton d'accès est « ey » suivi du numéro de la personne
+  const auth = {
+    cree: async (e, m) => un('insert into auth.users(email,mdp) values($1,$2) on conflict (email) do nothing returning id, email', [e, m]),
+    qui: async (a) => /^ey[0-9a-f-]{36}$/.test(a) ? un('select id, email from auth.users where id=$1', [a.slice(2)]) : null,
+    entre: async (e, m) => un('select id, email from auth.users where email=lower($1) and mdp=$2', [e, m]),
+  };
+  const cl = comptes({ db, auth, verifie: v.verifie });
+  const inscrit = async (email, e = 'ip') => { await cl.inscription({ email, mdp: 'motdepasse', prenom: 'Léa' }, e); return 'ey' + (await auth.entre(email, 'motdepasse')).id; };
+  const achete = (ids, plus = {}, e = 'ip', client = null) => v.achat({ accord: true, retour: site + '/', articles: ids.map((i) => ({ i })), ...plus }, e, client);
+  return { pg, q, db, stripe, paie, v, achete, S, cl, auth, inscrit };
 }

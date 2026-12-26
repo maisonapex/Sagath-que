@@ -26,15 +26,15 @@ async function certificat(can,c,a,nom){const s=S.NO[a.i],x=can.getContext('2d'),
  y+=88;x.fillStyle='#e0c3cf';x.font='600 34px Figtree';x.fillText('appartient à',X,y);
  let q=74;do{q-=3;x.font=`${q}px Caprasimo`}while(x.measureText(nom).width>L&&q>26);y+=q+10;x.fillStyle='#ffd24a';x.fillText(nom,X,y);
  x.fillStyle='#ffd24a';x.fillRect(X,y+20,Math.min(L,x.measureText(nom).width),6);
- y=Math.max(y+110,980);x.fillStyle='#fff2de';x.font='600 32px Figtree';x.fillText(`Exemplaire 1 sur 1. ${court?'Histoire Short':'Vidéo longue'}, achetée le ${jour(c.date)}.`,X,y);
- x.fillStyle='#e0c3cf';x.font='500 28px Figtree';x.fillText(`Commande ${num(c)}. Cette histoire ne sera plus jamais vendue.`,X,y+48);
+ y=Math.max(y+110,980);x.fillStyle='#fff2de';const ex=`Exemplaire 1 sur 1. ${court?'Histoire Short':'Vidéo longue'}, achetée le ${jour(c.date)}.`;let z=34;do{z-=2;x.font=`600 ${z}px Figtree`}while(x.measureText(ex).width>L&&z>18);x.fillText(ex,X,y);
+ x.fillStyle='#e0c3cf';x.font=`500 ${Math.min(28,z)}px Figtree`;x.fillText(`Commande ${num(c)}. Cette histoire ne sera plus jamais vendue.`,X,y+48);
  if(c.mode!=='live'){x.save();x.translate(W-300,150);x.rotate(.12);x.strokeStyle=x.fillStyle='#ff3d7f';x.lineWidth=7;x.font='60px Caprasimo';const m='Exemple',w=x.measureText(m).width;x.strokeRect(-w/2-26,-56,w+52,84);x.fillText(m,-w/2,8);x.restore()}}
 
 // ——— Page ———
 const telecharge=(u,t,x='')=>`<a class="btn ${x}" href="${esc(u)}" target="_blank" rel="noopener">${T}${t}</a>`;
 function article(a,i,c){const s=S.NO[a.i],l=a.f==='long';return`<article class="mien ${a.f}" style="--i:${i}"><div class="sort">${s?S.cv(s,{t:0}):''}<span class="tampon">À toi</span></div><div><h2>${ty(a.t)}</h2><p class="ac">${s?ty(s.a):''}</p></div><div class="tel">${a.lien?telecharge(a.lien,l?'Télécharger ma vidéo':'Télécharger mes vidéos'):`<p class="exc">${l?'Ta vidéo arrive':`Tes ${s?s.e+' ':''}vidéos arrivent`} par e-mail${a.kit&&!a.lien_kit?', avec le kit de publication':''}.</p>`}${a.kit&&a.lien_kit?telecharge(a.lien_kit,'Le kit de publication','b2'):''}</div></article>`}
-async function montre(c,M){const n=c.articles.length;M.innerHTML=`<header class="tete"><h1>${n>1?'Elles sont':'Elle est'} à toi, et à personne d'autre</h1><p>Commande ${num(c)} du ${jour(c.date)}, ${eur(c.montant)}. ${c.mode==='demo'?'Ceci est un aperçu, rien n\'a été débité.':c.mode==='test'?'Paiement de test, rien n\'a été débité.':''}</p>${c.articles.every(a=>a.lien)?'':`<p>Nous envoyons tout à <b>${esc(c.email||'ton adresse e-mail')}</b>${S.CFG.delai?`, sous ${S.CFG.delai}`:''}. Regarde aussi dans tes courriers indésirables.${S.CFG.contact?` Une question ? Écris à ${esc(S.CFG.contact)}.`:''}</p>`}<p>Garde le lien de cette page pour retrouver ton certificat.</p></header>
- <div class="miens">${c.articles.map((a,i)=>article(a,i,c)).join('')}</div>
+async function montre(c,M,j){const n=c.articles.length;M.innerHTML=`<header class="tete"><h1>${n>1?'Elles sont':'Elle est'} à toi, et à personne d'autre</h1><p>Commande ${num(c)} du ${jour(c.date)}, ${eur(c.montant)}. ${c.mode==='demo'?'Ceci est un aperçu, rien n\'a été débité.':c.mode==='test'?'Paiement de test, rien n\'a été débité.':''}</p>${c.articles.every(a=>a.lien)?'':`<p>Nous envoyons tout à <b>${esc(c.email||'ton adresse e-mail')}</b>${S.CFG.delai?`, sous ${S.CFG.delai}`:''}. Regarde aussi dans tes courriers indésirables.${S.CFG.contact?` Une question ? Écris à ${esc(S.CFG.contact)}.`:''}</p>`}<p>Garde le lien de cette page pour retrouver ton certificat.</p></header>
+ <div class="miens">${c.articles.map((a,i)=>article(a,i,c)).join('')}</div>${j&&window.COMPTE?.range(c,j)||''}
  <section class="certif"><div><h2>Ton certificat</h2><p>Écris ton nom ou celui de ta chaîne. Il apparaît tout de suite sur le certificat.</p><label>Nom du propriétaire<input id="cnom" maxlength="40" autocomplete="name" value="${esc(S.lire('nom',''))}" placeholder="Ta chaîne ou ton nom"></label>${n>1?`<label>Histoire<select id="cqui">${c.articles.map((a,i)=>`<option value="${i}">${esc(a.t)}</option>`).join('')}</select></label>`:''}<button class="btn" id="ctel">${T}Enregistrer le certificat</button></div><canvas id="ccan" width="1800" height="1200" role="img" aria-label="Certificat de propriétaire unique"></canvas></section>`;
  const can=$('#ccan'),art=()=>c.articles[+($('#cqui')?.value||0)],nom=()=>$('#cnom').value.trim()||'Ton nom ici';let td,seq=0;
  // on dessine hors écran, pour que deux saisies rapides ne se mélangent pas
@@ -53,7 +53,7 @@ async function commande(j,M){message(M,'On vérifie ton paiement','Ça prend que
   if(!ici(M))return;
   if(!c)return message(M,'Achat introuvable','Le lien est incomplet. Ouvre celui que tu as reçu avec ton reçu de paiement.',VOIR);
   if(c.statut==='payee'){const l=S.lire('achats',[]),neuf=!l.some(a=>a.j===j);if(neuf){l.unshift({j,t:c.articles.map(a=>a.t),d:c.date,i:c.articles[0].i});S.ecrire('achats',l.slice(0,60));await S.paye()}
-   if(!ici(M))return;montre(c,M);if(neuf)fete();return}
+   if(!ici(M))return;montre(c,M,j);if(neuf)fete();return}
   if(c.statut==='remboursee'||c.statut==='conflit')return message(M,'Tu es remboursé','Une histoire de ta commande venait d\'être achetée par quelqu\'un d\'autre. Le montant complet revient sur ta carte sous 5 à 10 jours.',VOIR);
   if(c.statut==='annulee')return message(M,'Ce paiement a été annulé','Rien n\'a été débité. Les histoires sont revenues en vente.',VOIR);
   await attends(2200)}
@@ -62,6 +62,7 @@ async function commande(j,M){message(M,'On vérifie ton paiement','Ça prend que
 window.MERCI=()=>{const M=$('#merci'),j=new URLSearchParams(location.search).get('commande');
  if(S.demo()){montre(S.demo(),M);fete();return}
  if(j&&S.CFG.api)return commande(j,M);
- const l=S.CFG.api?S.lire('achats',[]):[];if(!l.length)return message(M,'Aucun achat sur cet appareil','Tes histoires apparaîtront ici après ton achat. Si tu as acheté depuis un autre appareil, ouvre le lien reçu avec ton reçu de paiement.',VOIR);
+ if(window.COMPTE?.la())return location.replace('#compte');
+ const l=S.CFG.api?S.lire('achats',[]):[],cpt=window.COMPTE?' <a class="btn b2" href="#compte">Mon compte</a>':'';if(!l.length)return message(M,'Aucun achat sur cet appareil','Tes histoires apparaîtront ici après ton achat. Si tu as acheté depuis un autre appareil, '+(cpt?'connecte-toi à ton compte ou ':'')+'ouvre le lien reçu avec ton reçu de paiement.',VOIR+cpt);
  M.innerHTML=`<header class="tete"><h1>Mes achats</h1><p>${pl(l.length,'commande')} sur cet appareil.</p></header><div class="achats">${l.map(a=>`<a href="?commande=${esc(a.j)}#merci">${S.NO[a.i]?S.cv(S.NO[a.i],{t:0}):''}<span><b>${ty(a.t[0])}</b>${a.t.length>1?`et ${a.t.length-1} autre${a.t.length>2?'s':''} histoire${a.t.length>2?'s':''}<br>`:''}${jour(a.d)}</span></a>`).join('')}</div>`};
 }

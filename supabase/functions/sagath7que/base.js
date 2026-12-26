@@ -29,6 +29,35 @@ export function creeBase(url, cle) {
     parId: (id) => un(`id=eq.${id}`),
     parJeton: (j) => un(`jeton=eq.${j}`),
     parSession: (s) => un(`session_id=eq.${s}`),
+    client: async (c) => (await appel("POST", "saga_clients?on_conflict=id", c, "resolution=merge-duplicates,return=representation"))[0],
+    commandesDe: (id) => appel("GET", `saga_commandes?client=eq.${id}&statut=in.(payee,remboursee,attente)&order=numero.desc&limit=200`),
+    rattacher: (id, jetons) => appel("PATCH", `saga_commandes?jeton=in.(${jetons.join(",")})&client=is.null`, { client: id }),
+    essai: (e) => appel("POST", "rpc/saga_essai", { p_empreinte: e }),
     regler: (cle2, valeur) => appel("POST", "saga_reglages", { cle: cle2, valeur }, "resolution=merge-duplicates"),
+  };
+}
+
+// Les comptes, chez Supabase Auth. Les mots de passe y sont hachés, nous ne les gardons pas.
+export function creeAuth(url, cle) {
+  return {
+    // null si l'adresse a déjà un compte, false si elle est refusée. email_confirm : sans envoi d'e-mail, le compte s'ouvre tout de suite.
+    async cree(email, password) {
+      const r = await fetch(`${url}/auth/v1/admin/users`, {
+        method: "POST", headers: { apikey: cle, authorization: `Bearer ${cle}`, "content-type": "application/json" },
+        body: JSON.stringify({ email, password, email_confirm: true }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) return d;
+      if (d.error_code === "email_exists" || d.error_code === "user_already_exists") return null;
+      if (r.status === 400 || r.status === 422) return false;
+      throw new Error(`compte ${r.status} ${d.error_code ?? ""}`);
+    },
+    // La personne à qui appartient ce jeton d'accès, ou null s'il n'est plus bon.
+    async qui(acces) {
+      const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: cle, authorization: `Bearer ${acces}` }, signal: AbortSignal.timeout(5000) });
+      if (r.ok) return r.json();
+      if (r.status < 500) return null;
+      throw new Error(`compte ${r.status}`);
+    },
   };
 }
