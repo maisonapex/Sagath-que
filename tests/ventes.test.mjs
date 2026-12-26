@@ -165,3 +165,26 @@ test('le lien n\'est jamais donné avant le paiement', async () => {
   const { jeton } = await achete([1]);
   assert.ok(!JSON.stringify([await v.etat(), await v.commande(jeton)]).includes('fichiers/1'));
 });
+test('le nombre de paniers suit les vrais ajouts et retraits', async () => {
+  const { q, db } = await monte();
+  const A = '00000000-0000-4000-8000-00000000000a', B = '00000000-0000-4000-8000-00000000000b';
+  const envoie = async (p, ids) => (await q('select saga_panier($1,$2) r', [p, ids]))[0].r.paniers;
+  assert.deepEqual(await envoie(A, [1, 2]), { 1: 1, 2: 1 });
+  assert.deepEqual(await envoie(A, [1, 2]), { 1: 1, 2: 1 }); // deux fois le même panier ne compte qu'une fois
+  assert.deepEqual(await envoie(B, [1]), { 1: 2, 2: 1 });
+  assert.deepEqual(await envoie(A, [2]), { 1: 1, 2: 1 });
+  assert.deepEqual(await envoie(B, []), { 2: 1 });
+  await q("update saga_paniers set vu_le=now()-interval '8 days'");
+  assert.deepEqual((await q('select saga_direct() r'))[0].r.paniers, {});
+  await envoie(B, [3]);
+  assert.equal((await q('select * from saga_paniers')).length, 1); // l'ancien panier est effacé
+  assert.equal((await db.unites()).length, 0); // un panier ne réserve rien
+});
+test('le panier d\'un visiteur ne peut pas être lu par les autres', async () => {
+  const { pg, q } = await monte();
+  await q("select saga_panier('00000000-0000-4000-8000-00000000000a','{1}')");
+  await pg.exec('set role anon');
+  await assert.rejects(q('select * from saga_paniers'), /permission denied/);
+  assert.deepEqual((await q('select saga_direct() r'))[0].r.paniers, { 1: 1 });
+  await assert.rejects(q("select saga_panier('00000000-0000-4000-8000-00000000000a',array(select generate_series(1,101)))"), /panier invalide/);
+});

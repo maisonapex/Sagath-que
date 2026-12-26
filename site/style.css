@@ -340,7 +340,10 @@ dialog::backdrop{background:#120010d9}@media(min-width:760px){dialog{margin:auto
 .encours b{font:800 1.5rem/1 Figtree,sans-serif;font-variant-numeric:tabular-nums}
 .cv:has(.encours) .du{display:none}.cv:has(.encours) img{filter:brightness(.72)}
 @keyframes clin{50%{background:#ff8a3d}}
+.pnr{position:absolute;z-index:2;left:7px;bottom:7px;max-width:calc(100% - 14px);display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:12px;background:#fff;color:#1f0018;font:800 .84rem/1.15 Figtree,sans-serif;text-align:left;box-shadow:0 3px 0 #1f001859}.pnr span{text-wrap:balance}.pnr .bref{display:none}.pnr svg{flex:none;color:#d11a5b}.cv:has(.pnr) .du{bottom:auto;top:8px}
+.pnr.neuf{animation:pnr .5s var(--elan)}@keyframes pnr{0%{scale:.5;opacity:0}60%{scale:1.08;opacity:1}}
+.pnf{font-weight:800;color:var(--jaune);margin-top:10px}.lg small.pnf{color:#c3123f;margin-top:2px}.pnf:empty{display:none}.fh .pnr{display:none}
 .aj b[data-fin]{font-variant-numeric:tabular-nums}
 .lg.file .cv{opacity:.55}.lg.file>small{grid-column:2}.lg .clin{font-weight:800;color:#c3123f}.clin b{font-variant-numeric:tabular-nums}
 .ckt b.vite{display:inline-block;animation:bat 1s ease-in-out infinite}@keyframes bat{50%{scale:1.18}}
-@media(max-width:619px){.carte .encours{font-size:.84rem;padding:8px 4px 7px}.carte .encours b{font-size:1.15rem}.carte .long .encours{font-size:.7rem;padding:5px 2px;gap:1px}.carte .long .encours b{font-size:1rem}}
+@media(max-width:619px){.carte .pnr{left:5px;bottom:5px;max-width:calc(100% - 10px);font-size:.74rem;padding:5px 8px 5px 5px;gap:4px;border-radius:10px}.carte .pnr span{display:none}.carte .pnr .bref{display:inline}.carte .short .pnr{padding-left:8px}.carte .short .pnr svg{display:none}.cf .pnr{font-size:.76rem;padding:5px 8px 5px 6px}.carte .encours{font-size:.84rem;padding:8px 4px 7px}.carte .encours b{font-size:1.15rem}.carte .long .encours{font-size:.7rem;padding:5px 2px;gap:1px}.carte .long .encours b{font-size:1rem}}

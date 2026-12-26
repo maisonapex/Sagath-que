@@ -19,9 +19,10 @@ const corps = async (r) => { let t = ''; for await (const c of r) t += c; return
 http.createServer(async (req, res) => {
   const u = new URL(req.url, site), rend = (d, s = 200, t = 'application/json') => { res.writeHead(s, { 'content-security-policy': csp, 'content-type': t + (/text|json/.test(t) ? '; charset=utf-8' : '') }); res.end(typeof d === 'string' || Buffer.isBuffer(d) ? d : JSON.stringify(d)); };
   try {
-    if (u.pathname === '/config.js') return rend(`window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'/api',direct:'/direct',stripe:'/faux-stripe.js',paypal:true,delai:'3 jours',contact:'',mediateur:''};`, 200, 'text/javascript');
+    if (u.pathname === '/config.js') return rend(`window.SAGA={image:s=>'couvertures/'+s.i+'.webp',api:'/api',direct:'/direct',panier:'/panier',stripe:'/faux-stripe.js',paypal:true,delai:'3 jours',contact:'',mediateur:''};`, 200, 'text/javascript');
     if (u.pathname === '/api/etat') return rend(await v.etat());
     if (u.pathname === '/direct') return rend((await q('select saga_direct() r'))[0].r);
+    if (u.pathname === '/panier') { const d = await corps(req); return rend((await q('select saga_panier($1,$2) r', [d.p_panier, d.p_ids]))[0].r); }
     // /faux-temps?s=240 : fait comme si 240 secondes venaient de passer pour les réservations
     if (u.pathname === '/faux-temps') { const s = +u.searchParams.get('s') || 0; await q("update saga_unites set jusqua=jusqua-$1*interval '1 second'", [s]); await q("update saga_commandes set cree_le=cree_le-$1*interval '1 second'", [s]); return rend({ ok: true }); }
     if (u.pathname === '/api/commande') return rend(await v.commande(u.searchParams.get('jeton')));
