@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Toi dans le film : ta bande devient le casting</title>
+<meta name="description" content="Envoie vos photos et vos petites histoires. On vous met, toi et tes potes, dans un film d'une minute. 29 €, livré sous 48 h.">
+<meta property="og:title" content="Toi et tes potes dans un film"><meta property="og:description" content="Vos photos, vos histoires, un film d'une minute livré sous 48 h.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#b80d23">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23b80d23'/%3E%3Cpath d='M11 8l13 8-13 8z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#b80d23;--fg:#fff;--hi:#ffc629;--sky:#4a0511;--gd:#26020a;--ink:#1c1210;color-scheme:light}
+[data-g=comedie]{--bg:#ffc629;--fg:#1c1210;--hi:#d3122a;--sky:#36b3e6;--gd:#f0861f}
+[data-g=annee]{--bg:#1d35d8;--fg:#fff;--hi:#ff9ec4;--sky:#0a1259;--gd:#050a38}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.55 Figtree,system-ui,sans-serif;color:var(--ink);background:#fff;overflow-x:clip}
+.w{max-width:1120px;margin:auto;padding:0 18px}
+h1,h2,.k{font-family:Anton,Impact,sans-serif;font-weight:400;text-transform:uppercase;margin:0;line-height:1.06;text-wrap:balance}
+h1{font-size:clamp(44px,7.4vw,86px)}h2{font-size:clamp(34px,5vw,56px)}h3{margin:0 0 4px;font-size:20px}
+.hero{background:var(--bg);color:var(--fg);transition:background .5s,color .5s;padding:34px 0 44px;overflow:clip}
+.hero .w{display:grid;gap:28px;align-items:center}
+.hero p{margin:14px 0 22px;font-size:19px;max-width:34em}
+h1 span{display:inline-block;animation:up .7s cubic-bezier(.16,1,.3,1) backwards}
+@keyframes up{from{transform:translateY(.6em) rotate(3deg);opacity:0}}
+fieldset{border:0;margin:0 0 16px;padding:0}legend,.lab{font-weight:700;margin-bottom:8px;padding:0;display:block}
+.g{display:flex;flex-wrap:wrap;gap:8px}
+.g button{min-height:46px;padding:0 18px;border:2px solid var(--fg);border-radius:99px;background:none;color:inherit;font:700 16px Figtree,sans-serif;cursor:pointer}
+.g button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+[data-g=drama] .g button[aria-pressed=true]{color:#8f0a1b}
+.n{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.n input{height:48px;width:100%;border:2px solid transparent;border-radius:8px;padding:0 12px;font:600 17px Figtree,sans-serif;color:var(--ink);background:#fff}
+.buy{display:flex;align-items:center;justify-content:center;min-height:60px;padding:10px 26px;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;font-size:19px;text-decoration:none;text-align:center;transition:transform .2s}
+.buy:hover{transform:translateY(-2px)}.buy:active{transform:none}
+.w p.sm{font-size:15px;margin:10px 0 0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.af{width:min(92%,430px);margin:auto;aspect-ratio:3/4.15;position:relative;background:var(--sky);color:#fff;overflow:hidden;transform:rotate(1.6deg);box-shadow:0 0 0 9px #fff,0 26px 50px #0006;transition:transform .5s,background .5s}
+.af:hover{transform:none}
+.af svg{position:absolute;inset:0;width:100%;height:100%}
+.af .tt{position:absolute;inset:18px 16px auto;text-align:center;font-size:clamp(29px,8.6vw,46px);overflow-wrap:anywhere}
+.af .ac{position:absolute;inset:auto 14px 40px;text-align:center;font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.af .bl{position:absolute;inset:auto 0 14px;text-align:center;font-size:13px}
+.p{animation:bob 3.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes bob{from{transform:rotate(-1.4deg)}to{transform:rotate(1.6deg) translateY(-3px)}}
+[data-g=comedie] .p{animation-duration:.75s;animation-timing-function:ease-in-out}
+.fx line{animation:pl .75s linear infinite}@keyframes pl{from{transform:translate(12px,-60px)}to{transform:translate(-18px,90px)}}
+.fx .co{animation:ch 4s linear infinite}@keyframes ch{from{transform:translateY(-80px) rotate(0)}to{transform:translateY(440px) rotate(320deg)}}
+.fx .pou{animation:pou 5s linear infinite}@keyframes pou{from{transform:translate(-90px,20px)}50%{transform:translate(150px,-24px)}to{transform:translate(390px,16px)}}
+.sec{padding:68px 0}
+.film{background:#111;color:#fff}.film video{display:block;width:min(100%,380px);margin:24px auto 0;border-radius:10px}
+.st{display:grid;gap:0;margin-top:26px}
+.st>div{padding:22px 0;border-top:3px solid var(--ink)}
+.st .k{font-size:30px;color:#b80d23;margin-bottom:6px}.st p{margin:0}
+.pr{background:var(--bg);color:var(--fg);transition:background .5s,color .5s}
+.pr .w{display:grid;gap:30px;align-items:center}
+.eur{font-size:clamp(110px,24vw,210px);line-height:1}
+.pr ul{list-style:none;padding:0;margin:0 0 22px;font-size:18px}.pr li{padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--fg) 40%,transparent)}
+.qa{max-width:800px}details{border-top:2px solid var(--ink)}details:last-of-type{border-bottom:2px solid var(--ink)}
+summary{padding:17px 0;font-weight:700;font-size:18px;cursor:pointer}details p{margin:0 0 18px;max-width:62ch}
+footer{background:var(--ink);color:#fff;padding:26px 0 100px;font-size:15px}footer a{color:#fff;display:inline-block;padding:8px 16px 8px 0}
+.bar{position:fixed;inset:auto 0 0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -4px 20px #0003;transform:translateY(110%);transition:transform .3s;visibility:hidden}
+.bar.on{transform:none;visibility:visible}.bar .buy{min-height:52px;background:#b80d23}
+@media(min-width:860px){.hero{padding:58px 0 70px}.hero .w{grid-template-columns:1.15fr 1fr;gap:60px}.st{grid-template-columns:repeat(3,1fr);gap:34px}.pr .w{grid-template-columns:1fr 1.1fr}.bar{display:none}footer{padding-bottom:26px}.af .tt{font-size:46px}.hero .buy{display:inline-flex}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head>
+<body data-g="drama">
+<main>
+<section class="hero"><div class="w"><div>
+<h1 id="h1">Tes potes et toi dans un film</h1>
+<p>Envoie vos photos et vos petites histoires. On en fait un film d'une minute, et c'est vous le casting.</p>
+<fieldset><legend>Choisis le style</legend><div class="g" id="g"><button type="button" data-v="drama">Drama</button><button type="button" data-v="comedie">Comédie</button><button type="button" data-v="annee">Bonne année</button></div></fieldset>
+<span class="lab">Mets vos prénoms sur l'affiche</span>
+<div class="n" id="n"><input id="p0" aria-label="Prénom 1" value="Inès" maxlength="14" autocomplete="off"><input id="p1" aria-label="Prénom 2" value="Moussa" maxlength="14" autocomplete="off"><input id="p2" aria-label="Prénom 3" value="Karim" maxlength="14" autocomplete="off"><input id="p3" aria-label="Prénom 4" placeholder="Un quatrième ?" maxlength="14" autocomplete="off"></div>
+<p style="margin:20px 0 0"><a class="buy" data-buy href="https://buy.stripe.com/fZu3cu9a8gYDdBk5lY7IY0c">Commander notre film, 29 €</a></p>
+<p class="sm">Livré par e-mail sous 48 h après réception de vos photos.</p>
+</div>
+<div class="af" role="img" id="af" aria-label="Affiche de film avec vos prénoms"><svg viewBox="0 0 300 415" preserveAspectRatio="xMidYMax slice" id="sv" aria-hidden="true"></svg><div class="tt k" id="tt"></div><div class="ac" id="ac"></div><div class="bl">Affiche d'exemple</div></div>
+</div></section>
+
+<section class="sec film" id="film" hidden><div class="w"><h2>Regarde celui qu'on a fait avec nos potes</h2><video id="vid" playsinline muted loop autoplay controls preload="metadata"></video></div></section>
+
+<section class="sec"><div class="w"><h2>Tu racontes, on tourne</h2><div class="st">
+<div><div class="k">Tu commandes</div><p>Tu paies en ligne, puis un formulaire s'ouvre tout seul. Il prend trois minutes.</p></div>
+<div><div class="k">Tu balances</div><p>Une photo nette de chacun et vos dossiers : celui qui est toujours en retard, celle qui ne rembourse jamais.</p></div>
+<div><div class="k">Tu envoies au groupe</div><p>Le film arrive par e-mail, au format téléphone. Tu l'envoies sans prévenir et tu regardes les réactions.</p></div>
+</div></div></section>
+
+<section class="sec pr"><div class="w"><div><h2>Un film, toute la bande</h2><div class="k eur">29&nbsp;€</div></div><div>
+<ul><li>Un film d'environ une minute, avec 1 à 4 personnes</li><li>Un scénario écrit avec vos vraies histoires</li><li>Dialogues en français, voix et bruitages</li><li>Drama, comédie ou bonne année</li><li>Vertical, prêt pour WhatsApp, TikTok et Instagram</li></ul>
+<a class="buy" data-buy href="https://buy.stripe.com/fZu3cu9a8gYDdBk5lY7IY0c">Commander notre film</a>
+<p class="sm">On ouvre 5 films pour commencer. Le paiement se ferme quand ils sont pris.</p></div></div></section>
+
+<section class="sec"><div class="w qa"><h2 style="margin-bottom:24px">Avant de te lancer</h2>
+<details><summary>Est-ce qu'on va vraiment nous reconnaître ?</summary><p>C'est le but. Les visages sont recréés par une intelligence artificielle à partir de vos photos : plus elles sont nettes, plus c'est ressemblant. Les voix, elles, sont inventées. Si un visage n'est pas ressemblant, écris-nous et on refait les plans concernés.</p></details>
+<details><summary>Est-ce que mes potes doivent être d'accord ?</summary><p>Oui, chaque personne du film doit être d'accord pour qu'on utilise ses photos, et avoir 18 ans ou plus. Tu peux garder l'histoire secrète et leur demander seulement la permission d'utiliser une photo.</p></details>
+<details><summary>Je l'aurai pour le réveillon ?</summary><p>On ne te le promet pas : le délai est de 48 h après réception des photos. Un film de bonne année marche aussi très bien les premiers jours de janvier.</p></details>
+<details><summary>Que deviennent nos photos ?</summary><p>Elles servent uniquement à fabriquer ton film. On les supprime au plus tard 30 jours après la livraison. Ton film n'est jamais publié par nous, sauf si tu nous dis oui.</p></details>
+<details><summary>Et si je change d'avis ?</summary><p>Tant que ton film n'est pas envoyé, tu peux annuler et être remboursé en entier. Si on n'arrive pas à le faire, on te rembourse aussi.</p></details>
+</div></section>
+</main>
+<footer><div class="w"><a href="legal.html#conditions">Conditions de vente</a><a href="legal.html#mentions">Mentions légales</a><a href="legal.html#donnees">Confidentialité</a><a href="mailto:contact@starterdigital.fr">contact@starterdigital.fr</a><br>Films créés avec l'aide de l'intelligence artificielle.</div></footer>
+<div class="bar" id="bar"><a class="buy" data-buy href="https://buy.stripe.com/fZu3cu9a8gYDdBk5lY7IY0c">Commander notre film, 29 €</a></div>
+<script>{
+// VIDEO : mets ici l'adresse de la démo, la section apparaît toute seule.
+const VIDEO='';
+const $=i=>document.getElementById(i),S=$('sv'),V=[0,1,2,3].map(i=>$('p'+i));
+if(VIDEO){$('vid').src=VIDEO;$('film').hidden=false}
+// Lien d'un créateur : /?de=prenom, recopié sur le paiement Stripe.
+const de=(new URLSearchParams(location.search).get('de')||'').replace(/[^\w-]/g,'').slice(0,60);
+if(de)document.querySelectorAll('[data-buy]').forEach(a=>a.href+='?client_reference_id='+de);
+$('h1').innerHTML=$('h1').textContent.split(' ').map((m,i)=>`<span style="animation-delay:${i*70}ms">${m}</span>`).join(' ');
+const dE=n=>/^[aeiouyhàâéèêëîïôûœ]/i.test(n)?"d'"+n:'de '+n;
+const T={drama:n=>n.length>1?`La trahison ${dE(n.at(-1))}`:`${n[0]} contre tous`,comedie:n=>n.length>1?`Qui a laissé conduire ${n.at(-1)} ?`:`${n[0]} n'a rien fait`,annee:n=>n.length>1?`Minuit, et ${n.at(-1)} dort déjà`:`Minuit pour ${n[0]}`};
+const P=[['#8a5233','#17100e','#f3e4d0',0],['#5b3421','#0e0b0a','#2a7f86',1],['#c98f67','#3a2116','#e8743b',2],['#ecc3a0','#a5562a','#6b4bb8',3]];
+const hair=[c=>`<path d="M-27 6C-34-34 34-34 27 6L31 40H18V-4Q0-16-18-4V40H-31Z" fill="${c}"/>`,c=>`<path d="M-22-6Q-22-28 0-28T22-6Q0-17-22-6Z" fill="${c}"/>`,c=>`<path d="M-23 0Q-28-34 4-32 30-30 23 0L17-10Q0-20-17-10Z" fill="${c}"/>`,c=>`<circle cy="-33" r="11" fill="${c}"/><path d="M-24 0Q-26-30 0-30T24 0Q12-16-24 0Z" fill="${c}"/>`];
+function perso(i,x,s,g){const [sk,h,cl,k]=P[i],f=g=='annee'?`<path d="M-13-24L0-58 13-24Z" fill="${['#ff9ec4','#ffc629','#7fe0c3','#fff'][i]}"/><circle cy="-58" r="5" fill="#fff"/>`:'';
+const face=g=='drama'?`<path d="M-15-7l11 4M15-7l-11 4" stroke="#120908" stroke-width="3.4"/><circle cx="-8" cy="2" r="2.6"/><circle cx="8" cy="2" r="2.6"/><path d="M-6 15q6-5 12 0" stroke="#120908" stroke-width="2.6" fill="none"/>`:g=='comedie'?`<path d="M-14-9q5-6 10-1M14-9q-5-6-10-1" stroke="#120908" stroke-width="2.6" fill="none"/><circle cx="-8" cy="0" r="4.6" fill="#fff"/><circle cx="8" cy="0" r="4.6" fill="#fff"/><circle cx="-7" r="2.2"/><circle cx="9" r="2.2"/><ellipse cy="14" rx="7" ry="6" fill="#5c0f14"/>`:`<path d="M-13 1q5-6 10 0M3 1q5-6 10 0" stroke="#120908" stroke-width="2.8" fill="none"/><path d="M-10 9H10Q8 20 0 20T-10 9Z" fill="#fff"/>`;
+const y=g=='drama'?[0,10,-6,14][i]:[4,-8,10,0][i];
+return `<g transform="translate(${x} ${238+y}) scale(${s})"><g class="p" style="animation-delay:${-i*.7}s">${k==0?hair[0](h):''}<path d="M-46 190Q-52 44-20 34H20Q52 44 46 190Z" fill="${cl}"/><path d="M-10 18H10V38Q0 48-10 38Z" fill="${sk}"/>${g=='drama'?`<path d="M-20 34L0 74 20 34 34 42 6 190H-6L-34 42Z" fill="#120908" opacity=".55"/>`:''}${g=='comedie'?`<path d="M-40 60Q-74 34-62-6M40 60Q72 30 60-10" stroke="${cl}" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="-62" cy="-10" r="9" fill="${sk}"/><circle cx="60" cy="-14" r="9" fill="${sk}"/>`:''}<ellipse rx="22" ry="26" fill="${sk}"/>${k?hair[k](h):`<path d="M-22-4Q-20-28 4-27 22-24 22 0 10-14-22-4Z" fill="${h}"/>`}${face}${f}</g></g>`}
+function decor(g){const r=(n,f)=>Array.from({length:n},(_,i)=>f(i,(i*61.8)%300,(i*97)%400)).join('');
+if(g=='drama')return[`<circle cx="150" cy="215" r="118" fill="#b80d23"/><path d="M0 415V250h34v-40h30v60h26v-88h34v70h40v-104h36v90h30v-46h34v80h36v143Z" fill="#26020a" opacity=".75"/>`,r(34,(i,x,y)=>`<line x1="${x}" y1="${y}" x2="${x-7}" y2="${y+26}" stroke="#fff" stroke-width="1.3" opacity=".5" style="animation-delay:${-i*.11}s"/>`)];
+if(g=='comedie')return[`<circle cx="240" cy="150" r="42" fill="#ffc629"/><path d="M0 415V300Q80 262 160 292T300 270V415Z" fill="#2f9e5b"/><path d="M118 415L142 288H164L206 415Z" fill="#46404a"/><path d="M158 300v18M161 334v24" stroke="#fff" stroke-width="4"/>`,`<g class="pou"><g transform="translate(0 176)"><path d="M0 0Q16 20 40 10L52-8 58 6 48 22Q30 38 8 26-6 16 0 0Z" fill="#fff"/><circle cx="52" cy="-8" r="9" fill="#fff"/><circle cx="55" cy="-10" r="1.7"/><path d="M60-9l10 3-10 3z" fill="#f0861f"/><path d="M47-17q3-9 6 0 5-7 6 2z" fill="#d3122a"/><path d="M12 12Q22-14 34 10Z" fill="#dfe5ea"/></g></g>`];
+return[r(9,(i,x,y)=>`<circle cx="${x}" cy="${y*.5}" r="1.6" fill="#fff"/>`)+[[70,150,'#ff9ec4'],[236,172,'#ffc629'],[158,130,'#fff']].map(([x,y,c])=>r(12,i=>`<path d="M0-9V-32" transform="translate(${x} ${y}) rotate(${i*30})" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`)).join('')+`<path d="M0 415V318H300V415Z" fill="#050a38"/>`,r(26,(i,x)=>`<rect class="co" x="${x}" y="0" width="6" height="11" fill="${['#ff9ec4','#ffc629','#7fe0c3','#fff'][i%4]}" style="animation-delay:${-i*.37}s;transform-origin:${x}px 6px"/>`)]}
+let g='drama';
+function draw(){const n=V.map(e=>e.value.trim()).filter(Boolean);if(!n.length)n.push('Toi');const l=n.length,[a,b]=decor(g);
+const pos=[[150],[104,196],[78,222,150],[60,240,118,186]][l-1],sc=[1.15,.98,.92,.8][l-1];
+S.innerHTML=a+pos.map((x,i)=>perso(i,x,sc,g)).join('')+`<g class="fx">${b}</g><path d="M0 415V332H300V415Z" fill="${{drama:'#26020a',comedie:'#1c1210',annee:'#050a38'}[g]}"/>`;
+$('tt').textContent=T[g](n);$('ac').textContent='Avec '+(l>1?n.slice(0,-1).join(', ')+' et '+n.at(-1):n[0]);
+$('af').setAttribute('aria-label','Affiche de film : '+$('tt').textContent+'. '+$('ac').textContent)}
+function style(v){g=v;document.body.dataset.g=v;document.querySelectorAll('#g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v));draw();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('af').animate([{clipPath:'circle(8% at 50% 60%)'},{clipPath:'circle(100% at 50% 60%)'}],{duration:650,easing:'cubic-bezier(.16,1,.3,1)'})}
+document.querySelectorAll('#g button').forEach(b=>b.onclick=()=>style(b.dataset.v));V.forEach(e=>e.oninput=draw);style('drama');
+new IntersectionObserver(([e])=>$('bar').classList.toggle('on',!e.isIntersecting)).observe(document.querySelector('.hero'));
+}</script></body></html>
